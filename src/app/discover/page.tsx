@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from 'react'
 import CompareDrawer from '@/components/CompareDrawer'
 import CreatorCard from '@/components/CreatorCard'
 import EmptyState from '@/components/EmptyState'
-import FilterPanel from '@/components/FilterPanel'
+import FilterBar from '@/components/FilterBar'
 import QuickViewDrawer from '@/components/QuickViewDrawer'
 import WorkflowModal from '@/components/WorkflowModal'
 import { MAX_COMPARE, useWorkspace } from '@/context/WorkspaceContext'
@@ -64,10 +64,10 @@ export default function DiscoverPage() {
 
       {/* Results */}
       <section id="creators" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-24 pt-12 sm:px-6 lg:px-8">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Discover</p>
-            <h2 className="mt-3 font-display text-5xl leading-none tracking-tight sm:text-7xl">
+            <h2 className="mt-3 font-display text-5xl leading-none tracking-tight sm:text-6xl">
               Meet the makers.
             </h2>
           </div>
@@ -108,12 +108,10 @@ export default function DiscoverPage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-          <aside className="w-full lg:sticky lg:top-24 lg:w-80 lg:shrink-0">
-            <FilterPanel filters={filters} onChange={setFilters} resultCount={results.length} />
-          </aside>
+        <FilterBar filters={filters} onChange={setFilters} resultCount={results.length} />
 
-          <div className="min-w-0 flex-1">
+        <div className="mt-8">
+          <div>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
                 {results.length} {results.length === 1 ? 'creator' : 'creators'}
@@ -165,7 +163,7 @@ export default function DiscoverPage() {
               <div
                 className={
                   view === 'grid'
-                    ? 'grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3'
+                    ? 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
                     : 'grid grid-cols-1 gap-6'
                 }
               >

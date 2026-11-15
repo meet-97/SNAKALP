@@ -53,6 +53,7 @@ export default function Navbar({ user }: { user: CurrentUser | null }) {
     { href: '/', label: 'Home' },
     { href: '/discover', label: 'Discover' },
     ...(canPostBrief ? [{ href: '/briefs', label: 'Briefs' }] : []),
+    ...(user?.role === 'creator' || user?.role === 'admin' ? [{ href: '/studio', label: 'Studio' }] : []),
   ]
 
   return (

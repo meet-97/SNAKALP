@@ -14,7 +14,7 @@ import { rankCreatorsForBrief } from '@/lib/filters'
 import { formatMoney } from '@/lib/format'
 import type { AITool, Creator, PortfolioItem } from '@/types'
 
-export type Viewer = { name: string; role: 'brand' | 'creator' | 'admin' | null } | null
+export type Viewer = { name: string; role: 'brand' | 'creator' | 'admin' | null; hasUsername?: boolean } | null
 
 const TONES = {
   ink: 'bg-ink text-lime',
@@ -253,9 +253,9 @@ export default function HomeView({ viewer }: { viewer: Viewer }) {
                     { done: false, text: 'Compare two creators side by side', href: '/discover' },
                   ]
                 : [
-                    { done: true, text: 'Choose your unique username', href: '' },
-                    { done: false, text: 'Add 3 works with their full workflow', href: '' },
-                    { done: false, text: 'Earn a verification badge', href: '' },
+                    { done: Boolean(viewer?.hasUsername), text: 'Choose your unique username', href: '/studio' },
+                    { done: false, text: 'Link your work on other platforms', href: '/studio' },
+                    { done: false, text: 'Add 3 works with their full workflow (coming soon)', href: '' },
                   ]
               ).map((step) => (
                 <li key={step.text} className="flex items-center gap-3">
