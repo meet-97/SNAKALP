@@ -19,28 +19,6 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
-/* Theme bridge: pages that still use the old dark classes (slate, violet,
-   emerald...) are remapped to the new light palette until they are rebuilt. */
-@theme {
-  --color-slate-950: #f4efe6;
-  --color-slate-900: #fbf8f2;
-  --color-slate-800: #e8e0d2;
-  --color-slate-700: #d3cabb;
-  --color-slate-600: #b3a898;
-  --color-slate-500: #6b6256;
-  --color-slate-400: #5c544b;
-  --color-slate-300: #463e35;
-  --color-slate-200: #2b2520;
-  --color-slate-100: #14110f;
-  --color-violet-300: #c2310f;
-  --color-violet-400: #e8431a;
-  --color-violet-500: #14110f;
-  --color-violet-600: #000000;
-  --color-emerald-400: #047857;
-  --color-amber-400: #b45309;
-  --color-rose-400: #be123c;
-}
-
 html {
   scroll-behavior: smooth;
   background-color: var(--color-paper);

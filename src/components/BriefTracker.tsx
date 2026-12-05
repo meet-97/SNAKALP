@@ -18,10 +18,10 @@ export default function BriefTracker({ status }: BriefTrackerProps) {
           const isCurrent = index === currentIndex;
 
           const stateClasses = isCurrent
-            ? 'border-violet-500 bg-violet-500 text-white'
+            ? 'border-vermilion bg-vermilion text-white'
             : isDone
-              ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-400'
-              : 'border-slate-700 bg-slate-800 text-slate-500';
+              ? 'border-emerald-400/40 bg-emerald-50 text-emerald-700'
+              : 'border-[#d3cabb] bg-[#e8e0d2] text-muted';
 
           return (
             <li key={step} className="flex items-center gap-2">
@@ -32,7 +32,7 @@ export default function BriefTracker({ status }: BriefTrackerProps) {
                 {BRIEF_STATUS_LABELS[step]}
               </span>
               {index < BRIEF_STATUS_ORDER.length - 1 && (
-                <span className="h-px w-4 bg-slate-700" aria-hidden="true" />
+                <span className="h-px w-4 bg-[#d3cabb]" aria-hidden="true" />
               )}
             </li>
           );

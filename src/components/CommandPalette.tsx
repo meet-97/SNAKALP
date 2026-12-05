@@ -4,7 +4,7 @@ import { Command } from 'cmdk'
 import { Compass, FilePlus, FileText, Home, LogIn, Search, Trash2, User } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
-import { mockCreators } from '@/data/mockCreators'
+import { useCreators } from '@/context/CreatorContext'
 import { useWorkspace } from '@/context/WorkspaceContext'
 
 export const OPEN_PALETTE_EVENT = 'snakalp:open-palette'
@@ -20,6 +20,7 @@ export default function CommandPalette() {
   const router = useRouter()
   const pathname = usePathname()
   const { clearShortlist, shortlist } = useWorkspace()
+  const { creators } = useCreators()
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -90,7 +91,7 @@ export default function CommandPalette() {
         </Command.Group>
 
         <Command.Group heading="Creators" className={groupClass}>
-          {mockCreators.map((creator) => (
+          {creators.map((creator) => (
             <Command.Item
               key={creator.id}
               value={`${creator.handle} ${creator.headline} ${creator.toolsUsed.join(' ')} ${creator.skills.join(' ')}`}
@@ -107,14 +108,14 @@ export default function CommandPalette() {
         {shortlist.length > 0 && (
           <Command.Group heading="Actions" className={groupClass}>
             <Command.Item
-              value="clear shortlist remove saved"
+              value="clear saved creators remove saved"
               onSelect={() => {
                 clearShortlist()
                 setOpen(false)
               }}
               className={itemClass}
             >
-              <Trash2 className="h-4 w-4" aria-hidden /> Clear my shortlist ({shortlist.length})
+              <Trash2 className="h-4 w-4" aria-hidden /> Clear saved creators ({shortlist.length})
             </Command.Item>
           </Command.Group>
         )}

@@ -135,7 +135,7 @@ function validate(form: FormState): Record<string, string> {
 // ---------- Small UI pieces (local to this file) ----------
 
 const inputClass =
-  'w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-violet-500';
+  'w-full rounded-xl bg-paper border border-[#d3cabb] px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-vermilion';
 
 function Chip({
   label,
@@ -153,8 +153,8 @@ function Chip({
       aria-pressed={active}
       className={`rounded-full border px-3 py-1 text-xs transition-colors ${
         active
-          ? 'bg-violet-500 border-violet-500 text-white'
-          : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+          ? 'bg-vermilion border-vermilion text-white'
+          : 'bg-card border-[#d3cabb] text-muted hover:border-[#d3cabb]'
       }`}
     >
       {label}
@@ -173,7 +173,7 @@ function Switch({
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-sm text-slate-200">{label}</span>
+      <span className="text-sm text-ink">{label}</span>
       <button
         type="button"
         role="switch"
@@ -181,7 +181,7 @@ function Switch({
         aria-label={label}
         onClick={() => onChange(!checked)}
         className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-          checked ? 'bg-violet-500' : 'bg-slate-700'
+          checked ? 'bg-vermilion' : 'bg-[#d3cabb]'
         }`}
       >
         <span
@@ -209,12 +209,12 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-200">
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-ink">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="text-xs text-slate-400">{hint}</p>}
-      {error && <p className="text-xs text-rose-400">{error}</p>}
+      {hint && !error && <p className="text-xs text-muted">{hint}</p>}
+      {error && <p className="text-xs text-rose-700">{error}</p>}
     </div>
   );
 }
@@ -294,7 +294,7 @@ export default function BriefModal({
     }
   }
 
-  function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const found = validate(form);
     setErrors(found);
@@ -321,7 +321,8 @@ export default function BriefModal({
       },
     };
 
-    addBrief(draft);
+    const created = await addBrief(draft);
+    if (!created) return;
     onClose();
     router.push('/briefs');
   }
@@ -339,10 +340,10 @@ export default function BriefModal({
         aria-modal="true"
         aria-labelledby="brief-modal-title"
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[95vh] w-full max-w-2xl flex-col rounded-t-2xl border border-slate-800 bg-slate-900 text-slate-100 sm:rounded-2xl"
+        className="flex max-h-[95vh] w-full max-w-2xl flex-col rounded-t-2xl border border-[#e8e0d2] bg-card text-ink sm:rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#e8e0d2] px-5 py-4">
           <h2 id="brief-modal-title" className="text-lg font-semibold">
             Post a Brief
           </h2>
@@ -350,7 +351,7 @@ export default function BriefModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded-lg px-2 py-1 text-muted hover:bg-[#e8e0d2] hover:text-ink"
           >
             ✕
           </button>
@@ -360,9 +361,9 @@ export default function BriefModal({
         <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
             {/* AI Brief Builder */}
-            <section className="space-y-3 rounded-2xl border border-violet-500/40 bg-slate-950 p-4">
-              <h3 className="font-semibold text-violet-300">AI Brief Builder</h3>
-              <p className="text-xs text-slate-400">
+            <section className="space-y-3 rounded-2xl border border-vermilion/40 bg-paper p-4">
+              <h3 className="font-semibold text-vermilion">AI Brief Builder</h3>
+              <p className="text-xs text-muted">
                 Type a rough idea and we will fill the form for you. You can edit everything
                 afterwards.
               </p>
@@ -379,23 +380,23 @@ export default function BriefModal({
                   type="button"
                   onClick={handleGenerate}
                   disabled={isGenerating}
-                  className="rounded-xl bg-violet-500 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-vermilion px-4 py-2 text-sm font-semibold text-white hover:bg-vermilion disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isGenerating ? 'Generating…' : 'Generate brief'}
                 </button>
                 {source && !isGenerating && (
-                  <span className="text-xs text-emerald-400">
+                  <span className="text-xs text-emerald-700">
                     {source === 'ai' ? 'Generated by AI' : 'Generated by smart templates'}
                   </span>
                 )}
               </div>
               {isGenerating && (
-                <p className="text-xs text-slate-400" role="status">
+                <p className="text-xs text-muted" role="status">
                   Building your brief, one moment…
                 </p>
               )}
               {generateError && (
-                <p className="text-xs text-rose-400" role="alert">
+                <p className="text-xs text-rose-700" role="alert">
                   {generateError}
                 </p>
               )}
@@ -579,7 +580,7 @@ export default function BriefModal({
               />
 
               {form.commercialRequired && (
-                <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-950 p-4">
+                <div className="space-y-4 rounded-2xl border border-[#e8e0d2] bg-paper p-4">
                   <Field label="Usage channels" error={errors.channels}>
                     <div className="flex flex-wrap gap-2">
                       {ALL_USAGE_CHANNELS.map((channel) => (
@@ -637,24 +638,24 @@ export default function BriefModal({
             </section>
 
             {Object.keys(errors).length > 0 && (
-              <p className="text-sm text-rose-400" role="alert">
+              <p className="text-sm text-rose-700" role="alert">
                 Please fix the highlighted fields above and try again.
               </p>
             )}
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-3 border-t border-slate-800 px-5 py-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[#e8e0d2] px-5 py-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800"
+              className="rounded-xl border border-[#d3cabb] px-4 py-2 text-sm text-muted hover:bg-[#e8e0d2]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-violet-500 px-5 py-2 text-sm font-semibold text-white hover:bg-violet-400"
+              className="rounded-xl bg-vermilion px-5 py-2 text-sm font-semibold text-white hover:bg-vermilion"
             >
               Post brief
             </button>

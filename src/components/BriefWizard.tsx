@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppState } from '@/context/AppContext'
-import { mockCreators } from '@/data/mockCreators'
+import { useCreators } from '@/context/CreatorContext'
 import {
   ALL_ASPECT_RATIOS,
   ALL_MEDIA_TYPES,
@@ -99,6 +99,7 @@ function validate(step: number, d: BriefDraft): string | null {
 export default function BriefWizard({ defaultBrandName }: { defaultBrandName: string }) {
   const router = useRouter()
   const { addBrief } = useAppState()
+  const { creators } = useCreators()
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [idea, setIdea] = useState('')
@@ -124,11 +125,11 @@ export default function BriefWizard({ defaultBrandName }: { defaultBrandName: st
 
   const matches = useMemo(
     () =>
-      rankCreatorsForBrief(mockCreators, draft)
+      rankCreatorsForBrief(creators, draft)
         .slice(0, 4)
-        .map((match) => ({ match, creator: mockCreators.find((c) => c.id === match.creatorId) as Creator }))
+        .map((match) => ({ match, creator: creators.find((c) => c.id === match.creatorId) as Creator }))
         .filter((entry) => Boolean(entry.creator)),
-    [draft]
+    [creators, draft]
   )
   const rates = matches.slice(0, 3).map((entry) => entry.creator.hourlyRate)
 
@@ -166,7 +167,7 @@ export default function BriefWizard({ defaultBrandName }: { defaultBrandName: st
     if (!problem) setStep((s) => Math.min(s + 1, STEPS.length - 1))
   }
 
-  function submit() {
+  async function submit() {
     for (const s of [0, 2]) {
       const problem = validate(s, draft)
       if (problem) {
@@ -175,8 +176,9 @@ export default function BriefWizard({ defaultBrandName }: { defaultBrandName: st
         return
       }
     }
-    addBrief(draft)
-    toast.success('Brief posted. Matching creators are ready on your Briefs page.')
+    const created = await addBrief(draft)
+    if (!created) return
+    toast.success('Brief posted. It is now saved to your account.')
     router.push('/briefs')
   }
 
@@ -415,7 +417,7 @@ export default function BriefWizard({ defaultBrandName }: { defaultBrandName: st
                   {draft.requiredTools.length === 0 && 'Pick tools to sharpen the ranking.'}
                 </p>
                 {match.licenseConflict && (
-                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-amber-300">
+                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-amber-800">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> Has non-commercial work of this type
                   </p>
                 )}

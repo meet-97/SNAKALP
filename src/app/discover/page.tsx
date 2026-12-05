@@ -10,7 +10,7 @@ import FilterBar from '@/components/FilterBar'
 import QuickViewDrawer from '@/components/QuickViewDrawer'
 import WorkflowModal from '@/components/WorkflowModal'
 import { MAX_COMPARE, useWorkspace } from '@/context/WorkspaceContext'
-import { mockCreators } from '@/data/mockCreators'
+import { useCreators } from '@/context/CreatorContext'
 import { MEDIA_TYPE_LABELS } from '@/data/options'
 import { DEFAULT_FILTERS, filterCreators, sortCreators } from '@/lib/filters'
 import { Creator, CreatorFilters, CreatorSortKey, MediaType, PortfolioItem } from '@/types'
@@ -39,13 +39,14 @@ export default function DiscoverPage() {
   const [quickView, setQuickView] = useState<Creator | null>(null)
   const [compareOpen, setCompareOpen] = useState(false)
   const { compare, clearCompare, toggleCompare } = useWorkspace()
+  const { creators, loading, error } = useCreators()
 
   const results = useMemo(
-    () => sortCreators(filterCreators(mockCreators, filters), sortBy),
-    [filters, sortBy]
+    () => sortCreators(filterCreators(creators, filters), sortBy),
+    [creators, filters, sortBy]
   )
   const compareCreators = compare
-    .map((id) => mockCreators.find((creator) => creator.id === id))
+    .map((id) => creators.find((creator) => creator.id === id))
     .filter((creator): creator is Creator => Boolean(creator))
 
   const closeQuickView = useCallback(() => setQuickView(null), [])
@@ -152,7 +153,11 @@ export default function DiscoverPage() {
               </div>
             </div>
 
-            {results.length === 0 ? (
+            {loading ? (
+              <div className="rounded-3xl border border-ink/10 bg-card px-6 py-16 text-center"><p className="font-mono text-xs uppercase tracking-wider text-muted">Loading published creators…</p></div>
+            ) : error ? (
+              <div role="alert" className="rounded-3xl border border-rose-300 bg-rose-50 px-6 py-10 text-center text-sm text-rose-800">Could not load creators: {error}</div>
+            ) : results.length === 0 ? (
               <EmptyState
                 title="No creators match these filters"
                 message="Try removing a tool or skill, or clear all filters."

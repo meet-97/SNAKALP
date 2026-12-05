@@ -56,7 +56,7 @@ export default function CreatorCard({
           type="button"
           onClick={() => toggleShortlist(creator.id, creator.handle)}
           aria-pressed={saved}
-          aria-label={saved ? `Remove ${creator.handle} from shortlist` : `Save ${creator.handle} to shortlist`}
+          aria-label={saved ? `Remove ${creator.handle} from saved creators` : `Save ${creator.handle} to saved creators`}
           className={`absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full transition ${
             saved ? 'bg-lime text-ink' : 'bg-paper/90 text-ink hover:bg-ink hover:text-paper'
           }`}

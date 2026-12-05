@@ -1,24 +1,16 @@
 'use client'
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
+import { clearSavedCreators, listSavedCreatorIds, toggleSavedCreator } from '@/app/saved-creators/actions'
 
-const STORAGE_KEY = 'snakalp.shortlist.v1'
 export const MAX_COMPARE = 3
 
 type WorkspaceValue = {
   shortlist: string[]
   isShortlisted: (id: string) => boolean
-  toggleShortlist: (id: string, label?: string) => void
-  clearShortlist: () => void
+  toggleShortlist: (id: string, label?: string) => Promise<void>
+  clearShortlist: () => Promise<void>
   compare: string[]
   isComparing: (id: string) => boolean
   toggleCompare: (id: string) => void
@@ -27,44 +19,40 @@ type WorkspaceValue = {
 
 const WorkspaceContext = createContext<WorkspaceValue | null>(null)
 
-// Shortlist is saved in this browser for now. In Phase 7 it moves to the database.
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [shortlist, setShortlist] = useState<string[]>([])
   const [compare, setCompare] = useState<string[]>([])
-  const [loaded, setLoaded] = useState(false)
+  const [pending, setPending] = useState<string[]>([])
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
-      const parsed: unknown = raw ? JSON.parse(raw) : []
-      if (Array.isArray(parsed)) {
-        setShortlist(parsed.filter((value): value is string => typeof value === 'string'))
-      }
-    } catch {
-      // Ignore broken saved data
-    }
-    setLoaded(true)
+    let active = true
+    void listSavedCreatorIds().then((result) => {
+      if (!active) return
+      if (result.error) toast.error(result.error)
+      setShortlist(result.data)
+    })
+    return () => { active = false }
   }, [])
 
-  useEffect(() => {
-    if (!loaded) return
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(shortlist))
-    } catch {
-      // Storage can be blocked (private mode). The app still works.
+  const toggleShortlist = useCallback(async (id: string, label?: string) => {
+    if (pending.includes(id)) return
+    const shouldSave = !shortlist.includes(id)
+    setPending((current) => [...current, id])
+    const result = await toggleSavedCreator(id, shouldSave)
+    setPending((current) => current.filter((item) => item !== id))
+    if (result.error) {
+      toast.error(result.error)
+      return
     }
-  }, [shortlist, loaded])
+    setShortlist((current) => shouldSave ? [...current.filter((item) => item !== id), id] : current.filter((item) => item !== id))
+    toast.success(shouldSave ? `Saved ${label ?? 'creator'}` : `Removed ${label ?? 'creator'} from saved creators`)
+  }, [pending, shortlist])
 
-  const toggleShortlist = useCallback((id: string, label?: string) => {
-    const name = label ?? 'creator'
-    setShortlist((current) => {
-      if (current.includes(id)) {
-        toast(`Removed ${name} from your shortlist`)
-        return current.filter((item) => item !== id)
-      }
-      toast.success(`Saved ${name} to your shortlist`)
-      return [...current, id]
-    })
+  const clearShortlist = useCallback(async () => {
+    const result = await clearSavedCreators()
+    if (result.error) { toast.error(result.error); return }
+    setShortlist([])
+    toast.success('Saved creators cleared')
   }, [])
 
   const toggleCompare = useCallback((id: string) => {
@@ -78,19 +66,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  const value = useMemo<WorkspaceValue>(
-    () => ({
-      shortlist,
-      isShortlisted: (id) => shortlist.includes(id),
-      toggleShortlist,
-      clearShortlist: () => setShortlist([]),
-      compare,
-      isComparing: (id) => compare.includes(id),
-      toggleCompare,
-      clearCompare: () => setCompare([]),
-    }),
-    [shortlist, compare, toggleShortlist, toggleCompare]
-  )
+  const value = useMemo<WorkspaceValue>(() => ({
+    shortlist,
+    isShortlisted: (id) => shortlist.includes(id),
+    toggleShortlist,
+    clearShortlist,
+    compare,
+    isComparing: (id) => compare.includes(id),
+    toggleCompare,
+    clearCompare: () => setCompare([]),
+  }), [shortlist, toggleShortlist, clearShortlist, compare, toggleCompare])
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>
 }

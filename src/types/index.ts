@@ -102,8 +102,15 @@ export interface VerificationSignals {
   pastWorkVerified: boolean;
 }
 
+export interface CreatorPublicLink {
+  id: string;
+  kind: string;
+  label: string;
+  url: string;
+}
+
 export interface Creator {
-  id: string; // 'creator-1' ... 'creator-8'
+  id: string; // Supabase profiles.id UUID for live creators
   name: string;
   handle: string; // e.g. '@pixel.nomad'
   avatarUrl: string; // may be '' -> UI shows initials
@@ -120,6 +127,7 @@ export interface Creator {
   completedProjects: number;
   verification: VerificationSignals;
   featuredWork: PortfolioItem[];
+  links?: CreatorPublicLink[];
 }
 
 // ---------- Brief ----------
@@ -188,8 +196,10 @@ export interface MatchResult {
 
 export interface AppContextValue {
   briefs: ProjectBrief[];
-  addBrief: (draft: BriefDraft) => ProjectBrief;
-  shortlistCreator: (briefId: string, creatorId: string) => void;
-  assignCreator: (briefId: string, creatorId: string) => void;
-  setBriefStatus: (briefId: string, status: BriefStatus) => void;
+  loading: boolean;
+  refreshBriefs: () => Promise<void>;
+  addBrief: (draft: BriefDraft) => Promise<ProjectBrief | null>;
+  shortlistCreator: (briefId: string, creatorId: string) => Promise<boolean>;
+  assignCreator: (briefId: string, creatorId: string) => Promise<void>;
+  setBriefStatus: (briefId: string, status: BriefStatus) => Promise<void>;
 }

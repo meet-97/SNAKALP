@@ -8,7 +8,7 @@ import ToolTicker from '@/components/ToolTicker'
 import WorkflowModal from '@/components/WorkflowModal'
 import { useAppState } from '@/context/AppContext'
 import { useWorkspace } from '@/context/WorkspaceContext'
-import { mockCreators } from '@/data/mockCreators'
+import { useCreators } from '@/context/CreatorContext'
 import { MEDIA_TYPE_LABELS } from '@/data/options'
 import { rankCreatorsForBrief } from '@/lib/filters'
 import { formatMoney } from '@/lib/format'
@@ -52,9 +52,9 @@ function Spotlight({ creator, score, onOpen }: { creator: Creator; score?: numbe
   const cover = creator.featuredWork[0]
   return (
     <article className="group relative overflow-hidden rounded-3xl border border-ink/10 bg-card transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_40px_60px_-34px_rgba(20,17,15,0.45)]">
-      <button type="button" onClick={() => onOpen(cover, creator)} className="relative block h-56 w-full overflow-hidden bg-ink/5" aria-label={`Inspect work by ${creator.handle}`}>
+      <button type="button" onClick={() => cover && onOpen(cover, creator)} disabled={!cover} className="relative block h-56 w-full overflow-hidden bg-ink/5 disabled:cursor-default" aria-label={`Inspect work by ${creator.handle}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={cover.mediaUrl} alt={cover.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+        {cover ? <img src={cover.mediaUrl} alt={cover.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center font-mono text-xs uppercase tracking-wider text-muted">Portfolio coming soon</div>}
         {score !== undefined && (
           <span className="absolute left-3 top-3 rounded-full bg-lime px-3 py-1 font-mono text-[11px] font-semibold">{score}% match</span>
         )}
@@ -82,10 +82,10 @@ function Spotlight({ creator, score, onOpen }: { creator: Creator; score?: numbe
   )
 }
 
-function ProofFeed({ onOpen }: { onOpen: (item: PortfolioItem, c: Creator) => void }) {
+function ProofFeed({ creators, onOpen }: { creators: Creator[]; onOpen: (item: PortfolioItem, c: Creator) => void }) {
   const entries = useMemo(
-    () => mockCreators.flatMap((creator) => creator.featuredWork.map((item) => ({ item, creator }))),
-    []
+    () => creators.flatMap((creator) => creator.featuredWork.map((item) => ({ item, creator }))),
+    [creators]
   )
   const topTools = useMemo(() => {
     const counts = new Map<AITool, number>()
@@ -153,6 +153,7 @@ const STEPS = [
 export default function HomeView({ viewer }: { viewer: Viewer }) {
   const { briefs } = useAppState()
   const { shortlist } = useWorkspace()
+  const { creators } = useCreators()
   const [selected, setSelected] = useState<{ item: PortfolioItem; creator: Creator } | null>(null)
   const [greeting, setGreeting] = useState('Welcome back')
 
@@ -164,13 +165,13 @@ export default function HomeView({ viewer }: { viewer: Viewer }) {
   const open = (item: PortfolioItem, creator: Creator) => setSelected({ item, creator })
   const latest = briefs[0]
   const recommended = useMemo(() => {
-    if (!latest) return mockCreators.slice(0, 3).map((creator) => ({ creator, score: undefined as number | undefined }))
-    return rankCreatorsForBrief(mockCreators, latest)
+    if (!latest) return creators.slice(0, 3).map((creator) => ({ creator, score: undefined as number | undefined }))
+    return rankCreatorsForBrief(creators, latest)
       .slice(0, 3)
-      .map((m) => ({ creator: mockCreators.find((c) => c.id === m.creatorId) as Creator, score: m.score as number | undefined }))
+      .map((m) => ({ creator: creators.find((c) => c.id === m.creatorId) as Creator, score: m.score as number | undefined }))
       .filter((entry) => Boolean(entry.creator))
-  }, [latest])
-  const saved = shortlist.map((id) => mockCreators.find((c) => c.id === id)).filter((c): c is Creator => Boolean(c))
+  }, [latest, creators])
+  const saved = shortlist.map((id) => creators.find((c) => c.id === id)).filter((c): c is Creator => Boolean(c))
   const firstName = viewer?.name.split(/\s+/)[0] ?? ''
   const isBrand = viewer?.role === 'brand' || viewer?.role === 'admin'
 
@@ -180,7 +181,7 @@ export default function HomeView({ viewer }: { viewer: Viewer }) {
         <>
           <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:px-8 lg:pt-16">
             <div>
-              <p className="anim-rise font-mono text-[11px] uppercase tracking-wider text-vermilion">&#9679; {mockCreators.length} verified creators</p>
+              <p className="anim-rise font-mono text-[11px] uppercase tracking-wider text-vermilion">&#9679; {creators.length} published creators</p>
               <h1 className="anim-rise mt-5 font-display text-[clamp(3.5rem,9vw,8.25rem)] leading-[0.92] tracking-[-0.035em]" style={{ animationDelay: '100ms' }}>
                 Proof,<br /><em className="text-vermilion">not</em> promises.
               </h1>
@@ -227,7 +228,7 @@ export default function HomeView({ viewer }: { viewer: Viewer }) {
                 <Stat label="Briefs" value={briefs.length} tone="vermilion" note="Sample data" />
                 <Stat label="Saved creators" value={shortlist.length} tone="ink" />
                 <Stat label="Top match" value={recommended[0]?.score !== undefined ? `${recommended[0].score}%` : '-'} tone="ultra" note="For your latest brief" />
-                <Stat label="Creators" value={mockCreators.length} tone="lime" note="Verified on SNAKALP" />
+                <Stat label="Creators" value={creators.length} tone="lime" note="Verified on SNAKALP" />
               </>
             ) : (
               <>
@@ -248,7 +249,7 @@ export default function HomeView({ viewer }: { viewer: Viewer }) {
             <ul className="mt-5 space-y-3">
               {(isBrand
                 ? [
-                    { done: saved.length >= 3, text: `Save 3 creators to your shortlist (${Math.min(saved.length, 3)}/3)`, href: '/discover' },
+                    { done: saved.length >= 3, text: `Save 3 creators to your saved list (${Math.min(saved.length, 3)}/3)`, href: '/discover' },
                     { done: false, text: 'Post a brief and see live matches', href: '/briefs/new' },
                     { done: false, text: 'Compare two creators side by side', href: '/discover' },
                   ]
@@ -287,7 +288,7 @@ export default function HomeView({ viewer }: { viewer: Viewer }) {
 
       {viewer && isBrand && (
         <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <SectionTitle index="01 / Your shortlist" title={saved.length ? 'Saved for later.' : 'Nothing saved yet.'} action={<Link href="/discover" className="text-sm font-semibold hover:text-vermilion">Find more <ArrowRight className="inline h-4 w-4" aria-hidden /></Link>} />
+          <SectionTitle index="01 / Saved creators" title={saved.length ? 'Saved for later.' : 'Nothing saved yet.'} action={<Link href="/discover" className="text-sm font-semibold hover:text-vermilion">Find more <ArrowRight className="inline h-4 w-4" aria-hidden /></Link>} />
           {saved.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-ink/25 p-10 text-center">
               <p className="font-display text-2xl">Tap the bookmark on any creator to save them here.</p>
@@ -314,7 +315,7 @@ export default function HomeView({ viewer }: { viewer: Viewer }) {
 
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <SectionTitle index={viewer ? '03 / Proof feed' : '02 / Proof feed'} title="See how it was made." />
-        <ProofFeed onOpen={open} />
+        <ProofFeed creators={creators} onOpen={open} />
       </section>
 
       {!viewer && (

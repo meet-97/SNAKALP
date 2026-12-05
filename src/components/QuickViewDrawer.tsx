@@ -138,7 +138,7 @@ export default function QuickViewDrawer({
                 }`}
               >
                 {isShortlisted(creator.id) ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-                {isShortlisted(creator.id) ? 'Saved' : 'Save to shortlist'}
+                {isShortlisted(creator.id) ? 'Saved' : 'Save creator'}
               </button>
               <button
                 type="button"

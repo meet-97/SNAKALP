@@ -4,6 +4,8 @@ import { AlertTriangle, Check, Loader2, Lock, Plus } from 'lucide-react'
 import { useActionState, useEffect, useState } from 'react'
 import { addLink, saveProfileBasics, saveUsername, type StudioState } from '@/app/studio/actions'
 import LinkCard from '@/components/studio/LinkCard'
+import PortfolioManager from '@/components/studio/PortfolioManager'
+import CreatorMarketplaceSettings from '@/components/studio/CreatorMarketplaceSettings'
 import { LINK_KINDS, MAX_LINKS } from '@/lib/links'
 import { createClient } from '@/lib/supabase/client'
 import type { StudioData } from '@/lib/studio'
@@ -71,8 +73,8 @@ export default function StudioEditor({ data }: { data: StudioData }) {
       </p>
 
       {!data.ready && (
-        <div className="mt-8 flex gap-3 rounded-3xl border border-amber-400/50 bg-amber-400/10 p-5 text-sm" role="alert">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" aria-hidden />
+        <div className="mt-8 flex gap-3 rounded-3xl border border-amber-400/50 bg-amber-50 p-5 text-sm" role="alert">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" aria-hidden />
           <p>
             The database is not ready for the studio yet. Open the <strong>SQL Editor</strong> in Supabase and run the{' '}
             <strong>Step 7a</strong> script, then refresh this page.
@@ -103,9 +105,9 @@ export default function StudioEditor({ data }: { data: StudioData }) {
                 />
                 <span className="absolute inset-y-0 right-4 flex items-center font-mono text-[11px] uppercase tracking-wider">
                   {check === 'checking' && <span className="flex items-center gap-1 text-muted"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Checking</span>}
-                  {check === 'free' && <span className="flex items-center gap-1 text-emerald-400"><Check className="h-3.5 w-3.5" aria-hidden /> Available</span>}
-                  {check === 'taken' && <span className="text-rose-400">Taken</span>}
-                  {check === 'invalid' && <span className="text-amber-400">Check format</span>}
+                  {check === 'free' && <span className="flex items-center gap-1 text-emerald-700"><Check className="h-3.5 w-3.5" aria-hidden /> Available</span>}
+                  {check === 'taken' && <span className="text-rose-700">Taken</span>}
+                  {check === 'invalid' && <span className="text-amber-800">Check format</span>}
                 </span>
               </div>
               <ul className="grid gap-1 text-xs text-muted sm:grid-cols-2">
@@ -178,6 +180,14 @@ export default function StudioEditor({ data }: { data: StudioData }) {
             ) : (
               <p className="text-sm text-muted">You have reached the limit of {MAX_LINKS} links. Remove one to add another.</p>
             )}
+          </Card>
+
+          <Card index="04 / Marketplace profile" title="Tell brands what you do" note="These details power creator filters and AI-stack matching. They are separate from your private account identity.">
+            <CreatorMarketplaceSettings experienceLevel={data.experienceLevel} toolsUsed={data.toolsUsed} skills={data.skills} specializations={data.specializations} contentTypes={data.contentTypes} hourlyRate={data.hourlyRate} turnaroundDays={data.turnaroundDays} />
+          </Card>
+
+          <Card index="05 / Portfolio" title="Show the work behind the result" note="Add public work with the workflow and licence details brands need to evaluate it. Media is linked by HTTPS URL for now; direct uploads will be added with storage integration.">
+            <PortfolioManager items={data.portfolio} isPublished={data.isPublished} hasUsername={Boolean(data.username)} hasHeadline={Boolean(data.headline.trim())} />
           </Card>
         </div>
 

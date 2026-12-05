@@ -30,8 +30,8 @@ export default function ToolFilter({
             onClick={() => toggleTool(tool)}
             className={
               isSelected
-                ? 'rounded-full border border-violet-500 bg-violet-500 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-violet-400'
-                : 'rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-300 transition-colors hover:border-violet-500 hover:text-slate-100'
+                ? 'rounded-full border border-vermilion bg-vermilion px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-vermilion'
+                : 'rounded-full border border-[#d3cabb] bg-card px-3 py-1.5 text-sm text-muted transition-colors hover:border-vermilion hover:text-ink'
             }
           >
             {tool}

@@ -111,7 +111,7 @@ function PasswordField({
               <span
                 key={bar}
                 className={`h-1 flex-1 rounded-full transition-colors ${
-                  score >= bar ? (score >= 3 ? 'bg-emerald-500' : 'bg-amber-400') : 'bg-stone-200'
+                  score >= bar ? (score >= 3 ? 'bg-emerald-500' : 'bg-amber-50') : 'bg-stone-200'
                 }`}
               />
             ))}

@@ -51,8 +51,8 @@ export default function VerificationBadges({
         const isVerified = verification[badge.key];
 
         const stateClasses = isVerified
-          ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-400'
-          : 'border-slate-700 bg-slate-800 text-slate-500 opacity-50';
+          ? 'border-emerald-400/40 bg-emerald-50 text-emerald-700'
+          : 'border-[#d3cabb] bg-[#e8e0d2] text-muted opacity-50';
 
         return (
           <span

@@ -1,289 +1,118 @@
-'use client';
+'use client'
 
-import { useEffect, useRef, useState } from 'react';
-import type { Creator, PortfolioItem } from '@/types';
-import { LICENSE_TYPE_LABELS, MEDIA_TYPE_LABELS } from '@/data/options';
+import { useEffect, useRef, useState } from 'react'
+import { Check, Copy, X, Workflow, ShieldCheck, Play } from 'lucide-react'
+import type { Creator, PortfolioItem } from '@/types'
+import { LICENSE_TYPE_LABELS, MEDIA_TYPE_LABELS } from '@/data/options'
 
 interface WorkflowModalProps {
-  item: PortfolioItem | null;
-  creator: Creator | null;
-  onClose: () => void;
+  item: PortfolioItem | null
+  creator: Creator | null
+  onClose: () => void
 }
 
-interface BlueprintRowProps {
-  label: string;
-  children: React.ReactNode;
-}
-
-function BlueprintRow({ label, children }: BlueprintRowProps) {
+function BlueprintRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <tr className="border-b border-slate-800 last:border-b-0 align-top">
-      <th
-        scope="row"
-        className="w-2/5 py-3 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-400"
-      >
-        {label}
-      </th>
-      <td className="py-3 text-sm text-slate-100 break-words">{children}</td>
-    </tr>
-  );
+    <div className="grid gap-2 border-b border-[#e8e0d2] py-3 last:border-0 sm:grid-cols-[140px_1fr]">
+      <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-sm text-ink">{children}</dd>
+    </div>
+  )
 }
 
 export default function WorkflowModal({ item, creator, onClose }: WorkflowModalProps) {
-  const [copied, setCopied] = useState<boolean>(false);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [copied, setCopied] = useState(false)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
 
-  // Reset the "Copied" message when a different item is opened
   useEffect(() => {
-    setCopied(false);
-  }, [item]);
-
-  // Hide the "Copied" message after 2 seconds
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  // Esc key, page scroll lock and first focus while the modal is open
-  useEffect(() => {
-    if (!item) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    closeButtonRef.current?.focus();
-
+    if (!item) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', handleKeyDown)
+    closeButtonRef.current?.focus()
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [item, onClose]);
-
-  if (!item) return null;
-
-  const { workflow } = item;
-  const isPlayable =
-    item.mediaType === 'video' || item.mediaType === 'audio' || item.mediaType === 'animation';
-  const aspectRatioStyle = item.aspectRatio.replace(':', ' / ');
-
-  const hasLoras = Array.isArray(workflow.loras) && workflow.loras.length > 0;
-  const hasControlNets = Array.isArray(workflow.controlNets) && workflow.controlNets.length > 0;
-
-  const handleCopySeed = async () => {
-    try {
-      await navigator.clipboard.writeText(String(workflow.seed));
-      setCopied(true);
-    } catch {
-      setCopied(false);
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
     }
-  };
+  }, [item, onClose])
+
+  useEffect(() => { setCopied(false) }, [item])
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1800)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  if (!item) return null
+
+  const { workflow } = item
+  const playable = ['video', 'audio', 'animation'].includes(item.mediaType)
+  const copySeed = async () => {
+    try {
+      await navigator.clipboard.writeText(String(workflow.seed))
+      setCopied(true)
+    } catch { setCopied(false) }
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Drawer on desktop, full-height sheet on phone */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="workflow-modal-title"
-        className="relative flex h-full w-full flex-col overflow-y-auto border-l border-slate-800 bg-slate-950 text-slate-100 shadow-2xl sm:max-w-xl"
+    <div className="fixed inset-0 z-[70] flex justify-end" onClick={onClose}>
+      <div className="absolute inset-0 bg-ink/55 backdrop-blur-sm" aria-hidden="true" />
+      <aside
+        role="dialog" aria-modal="true" aria-labelledby="workflow-modal-title"
+        onClick={(event) => event.stopPropagation()}
+        className="relative flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-[#e8e0d2] bg-card text-ink shadow-2xl anim-rise"
       >
-        {/* Sticky header with close button */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-800 bg-slate-950/95 px-5 py-4 backdrop-blur">
-          <p className="text-sm font-semibold text-violet-500">Proof of Workflow</p>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:border-violet-500 hover:text-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6L6 18" />
-            </svg>
-            Close
-          </button>
-        </div>
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#e8e0d2] bg-card/95 px-5 py-4 backdrop-blur sm:px-8">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-lime"><Workflow className="h-4 w-4" /></span>
+            <div><p className="font-display text-lg leading-none">Proof of Workflow</p><p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted">Transparent creative process</p></div>
+          </div>
+          <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Close workflow" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#d3cabb] transition hover:bg-ink hover:text-paper"><X className="h-4 w-4" /></button>
+        </header>
 
-        <div className="flex flex-col gap-6 px-5 py-6">
-          {/* Media */}
-          <div
-            className="relative w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-900"
-            style={{ aspectRatio: aspectRatioStyle, maxHeight: '60vh' }}
-          >
+        <div className="space-y-7 px-5 py-6 sm:px-8 sm:py-8">
+          <div className="relative overflow-hidden rounded-2xl border border-[#e8e0d2] bg-paper" style={{ aspectRatio: item.aspectRatio.replace(':', ' / '), maxHeight: '54vh' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={item.mediaUrl}
-              alt={item.title}
-              className="h-full w-full object-contain"
-            />
-            <span className="absolute left-3 top-3 rounded-full border border-slate-700 bg-slate-950/80 px-3 py-1 text-xs font-semibold text-slate-100">
-              {MEDIA_TYPE_LABELS[item.mediaType]}
-            </span>
-            {isPlayable && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-950/70 ring-2 ring-violet-500">
-                  <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7 text-white" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </span>
-              </div>
-            )}
+            <img src={item.mediaUrl} alt={item.title} className="h-full w-full object-contain" />
+            <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-paper">{MEDIA_TYPE_LABELS[item.mediaType]}</span>
+            {playable && <span className="pointer-events-none absolute inset-0 flex items-center justify-center"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-lime text-ink shadow-xl"><Play className="ml-0.5 h-5 w-5 fill-current" /></span></span>}
           </div>
 
-          {/* Title, creator, description, tools */}
-          <div className="flex flex-col gap-3">
-            <h2 id="workflow-modal-title" className="text-2xl font-semibold">
-              {item.title}
-            </h2>
-            {creator && (
-              <p className="text-sm text-slate-400">
-                by <span className="font-semibold text-slate-100">{creator.name}</span>{' '}
-                <span className="text-slate-500">{creator.handle}</span>
-              </p>
-            )}
-            <p className="text-sm leading-relaxed text-slate-300">{item.description}</p>
-            {item.toolsUsed.length > 0 && (
-              <ul className="flex flex-wrap gap-2" aria-label="Tools used">
-                {item.toolsUsed.map((tool) => (
-                  <li
-                    key={tool}
-                    className="rounded-full border border-violet-500/40 bg-violet-500/10 px-3 py-1 text-xs font-semibold text-violet-500"
-                  >
-                    {tool}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Workflow Blueprint */}
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <h3 className="text-lg font-semibold">Workflow Blueprint</h3>
-              {workflow.revisionReady ? (
-                <div className="flex flex-col gap-1">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-400">
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                    Revision-ready
-                  </span>
-                  <p className="text-xs text-slate-400">Can be re-created with small changes</p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-1">
-                  <span className="inline-flex w-fit items-center rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-300">
-                    Not revision-ready
-                  </span>
-                  <p className="text-xs text-slate-400">Re-creating it may need bigger changes</p>
-                </div>
-              )}
-            </div>
-
-            <table className="w-full border-collapse">
-              <tbody>
-                <BlueprintRow label="Model checkpoint">{workflow.modelCheckpoint}</BlueprintRow>
-                <BlueprintRow label="Seed">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono">{workflow.seed}</span>
-                    <button
-                      type="button"
-                      onClick={handleCopySeed}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-100 hover:border-violet-500 hover:text-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
-                    >
-                      {copied ? 'Copied!' : 'Copy'}
-                    </button>
-                  </div>
-                </BlueprintRow>
-                {workflow.sampler !== undefined && workflow.sampler !== '' && (
-                  <BlueprintRow label="Sampler">{workflow.sampler}</BlueprintRow>
-                )}
-                {workflow.steps !== undefined && (
-                  <BlueprintRow label="Steps">{workflow.steps}</BlueprintRow>
-                )}
-                {workflow.cfgScale !== undefined && (
-                  <BlueprintRow label="CFG scale">{workflow.cfgScale}</BlueprintRow>
-                )}
-                {hasLoras && (
-                  <BlueprintRow label="LoRAs">
-                    <ul className="flex flex-wrap gap-2">
-                      {(workflow.loras ?? []).map((lora) => (
-                        <li
-                          key={lora}
-                          className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-xs"
-                        >
-                          {lora}
-                        </li>
-                      ))}
-                    </ul>
-                  </BlueprintRow>
-                )}
-                {hasControlNets && (
-                  <BlueprintRow label="ControlNets">
-                    <ul className="flex flex-wrap gap-2">
-                      {(workflow.controlNets ?? []).map((net) => (
-                        <li
-                          key={net}
-                          className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-xs"
-                        >
-                          {net}
-                        </li>
-                      ))}
-                    </ul>
-                  </BlueprintRow>
-                )}
-                <BlueprintRow label="Prompt">
-                  <p className="rounded-lg bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-200">
-                    {workflow.promptSnippet}
-                  </p>
-                </BlueprintRow>
-                {workflow.negativePromptSnippet !== undefined && workflow.negativePromptSnippet !== '' && (
-                  <BlueprintRow label="Negative prompt">
-                    <p className="rounded-lg bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-200">
-                      {workflow.negativePromptSnippet}
-                    </p>
-                  </BlueprintRow>
-                )}
-              </tbody>
-            </table>
+          <section>
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-vermilion">The finished output</p>
+            <h2 id="workflow-modal-title" className="mt-2 font-display text-3xl leading-tight sm:text-4xl">{item.title}</h2>
+            {creator && <p className="mt-2 text-sm text-muted">Created by <span className="font-semibold text-ink">{creator.handle}</span></p>}
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-muted">{item.description}</p>
+            <div className="mt-4 flex flex-wrap gap-2">{item.toolsUsed.map((tool) => <span key={tool} className="rounded-full border border-[#d3cabb] px-3 py-1 font-mono text-[10px]">{tool}</span>)}</div>
           </section>
 
-          {/* Licence */}
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <h3 className="mb-3 text-lg font-semibold">Licence</h3>
-            <p className="mb-3 text-sm text-slate-300">{LICENSE_TYPE_LABELS[item.licenseType]}</p>
-            {item.commercialLicensed ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 text-sm font-semibold text-emerald-400">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                Commercial use cleared
+          <section className="rounded-2xl border border-[#e8e0d2] bg-paper p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e8e0d2] pb-4">
+              <div><p className="font-mono text-[10px] uppercase tracking-[0.16em] text-vermilion">Behind the pixels</p><h3 className="mt-1 font-display text-2xl">Workflow blueprint</h3></div>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold ${workflow.revisionReady ? 'bg-lime text-ink' : 'bg-[#e8e0d2] text-muted'}`}>
+                {workflow.revisionReady ? <Check className="h-3 w-3" /> : null}{workflow.revisionReady ? 'Revision-ready' : 'Not revision-ready'}
               </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-sm font-semibold text-rose-400">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6L6 18" />
-                </svg>
-                Not cleared for commercial use
-              </span>
-            )}
+            </div>
+            <dl className="mt-2">
+              <BlueprintRow label="Model checkpoint">{workflow.modelCheckpoint}</BlueprintRow>
+              <BlueprintRow label="Seed"><span className="flex flex-wrap items-center gap-3"><code className="font-mono">{workflow.seed}</code><button type="button" onClick={copySeed} className="inline-flex items-center gap-1 rounded-full border border-[#d3cabb] px-2.5 py-1 text-[10px] font-semibold hover:border-vermilion">{copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}{copied ? 'Copied' : 'Copy seed'}</button></span></BlueprintRow>
+              {workflow.sampler && <BlueprintRow label="Sampler">{workflow.sampler}</BlueprintRow>}
+              {workflow.steps !== undefined && <BlueprintRow label="Steps">{workflow.steps}</BlueprintRow>}
+              {workflow.cfgScale !== undefined && <BlueprintRow label="CFG scale">{workflow.cfgScale}</BlueprintRow>}
+              {!!workflow.loras?.length && <BlueprintRow label="LoRAs"><div className="flex flex-wrap gap-2">{workflow.loras.map((value) => <code key={value} className="rounded bg-[#e8e0d2] px-2 py-1 text-xs">{value}</code>)}</div></BlueprintRow>}
+              {!!workflow.controlNets?.length && <BlueprintRow label="ControlNets"><div className="flex flex-wrap gap-2">{workflow.controlNets.map((value) => <code key={value} className="rounded bg-[#e8e0d2] px-2 py-1 text-xs">{value}</code>)}</div></BlueprintRow>}
+              <BlueprintRow label="Prompt"><p className="rounded-xl bg-card p-3 font-mono text-xs leading-6">{workflow.promptSnippet}</p></BlueprintRow>
+              {workflow.negativePromptSnippet && <BlueprintRow label="Negative prompt"><p className="rounded-xl bg-card p-3 font-mono text-xs leading-6">{workflow.negativePromptSnippet}</p></BlueprintRow>}
+            </dl>
+          </section>
+
+          <section className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-[#e8e0d2] p-4"><div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-vermilion" /><p className="font-mono text-[10px] uppercase tracking-wider">Usage & licensing</p></div><p className="mt-3 font-display text-xl">{LICENSE_TYPE_LABELS[item.licenseType]}</p><p className="mt-1 text-xs leading-5 text-muted">{item.commercialLicensed ? 'Marked as commercially licensed by the creator.' : 'Commercial use is not confirmed for this work.'}</p></div>
+            <div className="rounded-2xl border border-[#e8e0d2] p-4"><p className="font-mono text-[10px] uppercase tracking-wider">Reproducibility</p><p className="mt-3 font-display text-xl">{workflow.revisionReady ? 'Ready to iterate' : 'Creator review needed'}</p><p className="mt-1 text-xs leading-5 text-muted">Workflow settings are shared to help brands understand how the output was produced.</p></div>
           </section>
         </div>
-      </div>
+      </aside>
     </div>
-  );
+  )
 }
