@@ -1,108 +1,66 @@
-'use client';
+'use client'
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
-import { mockBriefs } from '@/data/mockBriefs';
-import type {
-  AppContextValue,
-  BriefDraft,
-  BriefStatus,
-  ProjectBrief,
-} from '@/types';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { toast } from 'sonner'
+import { addCreatorToBrief, assignBriefCreator, createBrief, listMyBriefs, updateBriefStatus } from '@/app/briefs/actions'
+import type { AppContextValue, BriefDraft, BriefStatus, ProjectBrief } from '@/types'
 
-const AppContext = createContext<AppContextValue | null>(null);
+const AppContext = createContext<AppContextValue | null>(null)
 
-export function AppProvider({
-  children,
-}: {
-  children: ReactNode;
-}): ReactElement {
-  const [briefs, setBriefs] = useState<ProjectBrief[]>(mockBriefs);
+export function AppProvider({ children }: { children: ReactNode }): ReactElement {
+  const [briefs, setBriefs] = useState<ProjectBrief[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const addBrief = useCallback((draft: BriefDraft): ProjectBrief => {
-    const newBrief: ProjectBrief = {
-      ...draft,
-      id: 'brief-' + Date.now(),
-      status: 'open',
-      shortlistedCreatorIds: [],
-      createdAt: new Date().toISOString(),
-    };
-    setBriefs((prev) => [newBrief, ...prev]);
-    return newBrief;
-  }, []);
+  const refreshBriefs = useCallback(async () => {
+    const result = await listMyBriefs()
+    if (result.error) toast.error(result.error)
+    else setBriefs(result.data)
+    setLoading(false)
+  }, [])
 
-  const shortlistCreator = useCallback(
-    (briefId: string, creatorId: string): void => {
-      setBriefs((prev) =>
-        prev.map((brief) => {
-          if (brief.id !== briefId) return brief;
-          const alreadyShortlisted =
-            brief.shortlistedCreatorIds.includes(creatorId);
-          const shortlistedCreatorIds = alreadyShortlisted
-            ? brief.shortlistedCreatorIds
-            : [...brief.shortlistedCreatorIds, creatorId];
-          const status: BriefStatus =
-            brief.status === 'open' ? 'shortlisted' : brief.status;
-          return { ...brief, shortlistedCreatorIds, status };
-        })
-      );
-    },
-    []
-  );
+  useEffect(() => { void refreshBriefs() }, [refreshBriefs])
 
-  const assignCreator = useCallback(
-    (briefId: string, creatorId: string): void => {
-      setBriefs((prev) =>
-        prev.map((brief) => {
-          if (brief.id !== briefId) return brief;
-          const shortlistedCreatorIds = brief.shortlistedCreatorIds.includes(
-            creatorId
-          )
-            ? brief.shortlistedCreatorIds
-            : [...brief.shortlistedCreatorIds, creatorId];
-          return {
-            ...brief,
-            assignedCreatorId: creatorId,
-            shortlistedCreatorIds,
-            status: 'in_progress',
-          };
-        })
-      );
-    },
-    []
-  );
+  const addBrief = useCallback(async (draft: BriefDraft): Promise<ProjectBrief | null> => {
+    const result = await createBrief(draft)
+    if (result.error || !result.data) {
+      toast.error(result.error ?? 'Could not post the brief.')
+      return null
+    }
+    setBriefs((current) => [result.data!, ...current])
+    return result.data
+  }, [])
 
-  const setBriefStatus = useCallback(
-    (briefId: string, status: BriefStatus): void => {
-      setBriefs((prev) =>
-        prev.map((brief) =>
-          brief.id === briefId ? { ...brief, status } : brief
-        )
-      );
-    },
-    []
-  );
+  const shortlistCreator = useCallback(async (briefId: string, creatorId: string): Promise<boolean> => {
+    const result = await addCreatorToBrief(briefId, creatorId)
+    if (result.error) { toast.error(result.error); return false }
+    toast.success('Creator invitation sent.')
+    await refreshBriefs()
+    return true
+  }, [refreshBriefs])
 
-  const value = useMemo<AppContextValue>(
-    () => ({
-      briefs,
-      addBrief,
-      shortlistCreator,
-      assignCreator,
-      setBriefStatus,
-    }),
-    [briefs, addBrief, shortlistCreator, assignCreator, setBriefStatus]
-  );
+  const assignCreator = useCallback(async (briefId: string, creatorId: string): Promise<void> => {
+    const result = await assignBriefCreator(briefId, creatorId)
+    if (result.error) { toast.error(result.error); return }
+    toast.success('Creator assigned to this brief.')
+    await refreshBriefs()
+  }, [refreshBriefs])
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  const setBriefStatus = useCallback(async (briefId: string, status: BriefStatus): Promise<void> => {
+    const result = await updateBriefStatus(briefId, status)
+    if (result.error) { toast.error(result.error); return }
+    setBriefs((current) => current.map((brief) => brief.id === briefId ? { ...brief, status } : brief))
+  }, [])
+
+  const value = useMemo<AppContextValue>(() => ({
+    briefs, loading, refreshBriefs, addBrief, shortlistCreator, assignCreator, setBriefStatus,
+  }), [briefs, loading, refreshBriefs, addBrief, shortlistCreator, assignCreator, setBriefStatus])
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 
 export function useAppState(): AppContextValue {
-  const context = useContext(AppContext);
-  if (context === null) {
-    throw new Error(
-      'useAppState must be used inside <AppProvider>. Wrap your app in <AppProvider> in src/app/layout.tsx.'
-    );
-  }
-  return context;
+  const context = useContext(AppContext)
+  if (context === null) throw new Error('useAppState must be used inside <AppProvider>.')
+  return context
 }

@@ -23,8 +23,8 @@ function toggleValue<T>(list: T[], value: T): T[] {
 
 function chipClass(isSelected: boolean): string {
   return isSelected
-    ? 'rounded-full border border-violet-500 bg-violet-500 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-violet-400'
-    : 'rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-300 transition-colors hover:border-violet-500 hover:text-slate-100';
+    ? 'rounded-full border border-vermilion bg-vermilion px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-vermilion'
+    : 'rounded-full border border-[#d3cabb] bg-card px-3 py-1.5 text-sm text-muted transition-colors hover:border-vermilion hover:text-ink';
 }
 
 function ChipGroup<T extends string>({
@@ -42,7 +42,7 @@ function ChipGroup<T extends string>({
 }) {
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold text-slate-100">{label}</h3>
+      <h3 className="mb-2 text-sm font-semibold text-ink">{label}</h3>
       <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
         {options.map((option) => {
           const isSelected = selected.includes(option);
@@ -80,11 +80,11 @@ export default function FilterPanel({
 
   return (
     <section
-      className="rounded-2xl border border-slate-800 bg-slate-900 p-5"
+      className="rounded-2xl border border-[#e8e0d2] bg-card p-5"
       aria-label="Creator filters"
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-slate-100" aria-live="polite">
+        <p className="text-sm font-semibold text-ink" aria-live="polite">
           {countText}
         </p>
         <button
@@ -92,7 +92,7 @@ export default function FilterPanel({
           aria-expanded={isOpen}
           aria-controls="filter-panel-body"
           onClick={() => setIsOpen(!isOpen)}
-          className="rounded-full border border-violet-500 px-4 py-1.5 text-sm font-semibold text-violet-300 transition-colors hover:bg-violet-500 hover:text-white md:hidden"
+          className="rounded-full border border-vermilion px-4 py-1.5 text-sm font-semibold text-vermilion transition-colors hover:bg-vermilion hover:text-white md:hidden"
         >
           {isOpen ? 'Hide filters' : 'Filters'}
         </button>
@@ -103,7 +103,7 @@ export default function FilterPanel({
         className={`${isOpen ? 'block' : 'hidden'} mt-5 space-y-6 md:block`}
       >
         <div>
-          <label htmlFor="creator-search" className="mb-2 block text-sm font-semibold text-slate-100">
+          <label htmlFor="creator-search" className="mb-2 block text-sm font-semibold text-ink">
             Search
           </label>
           <input
@@ -112,12 +112,12 @@ export default function FilterPanel({
             value={filters.searchText}
             onChange={(event) => onChange({ ...filters, searchText: event.target.value })}
             placeholder="Search creators, tools, skills..."
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-violet-500 focus:outline-none"
+            className="w-full rounded-xl border border-[#d3cabb] bg-paper px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-vermilion focus:outline-none"
           />
         </div>
 
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-slate-100">Tools</h3>
+          <h3 className="mb-2 text-sm font-semibold text-ink">Tools</h3>
           <ToolFilter
             selectedTools={filters.tools}
             onChange={(tools) => onChange({ ...filters, tools })}
@@ -163,7 +163,7 @@ export default function FilterPanel({
         />
 
         <div className="flex items-center justify-between gap-3">
-          <span id="verified-switch-label" className="text-sm font-semibold text-slate-100">
+          <span id="verified-switch-label" className="text-sm font-semibold text-ink">
             Verified workflow only
           </span>
           <button
@@ -173,7 +173,7 @@ export default function FilterPanel({
             aria-labelledby="verified-switch-label"
             onClick={() => onChange({ ...filters, verifiedOnly: !filters.verifiedOnly })}
             className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-              filters.verifiedOnly ? 'bg-emerald-400' : 'bg-slate-700'
+              filters.verifiedOnly ? 'bg-emerald-50' : 'bg-[#d3cabb]'
             }`}
           >
             <span
@@ -186,10 +186,10 @@ export default function FilterPanel({
 
         <div>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <label htmlFor="max-rate-slider" className="text-sm font-semibold text-slate-100">
+            <label htmlFor="max-rate-slider" className="text-sm font-semibold text-ink">
               Max hourly rate
             </label>
-            <span className="text-sm text-slate-300">
+            <span className="text-sm text-muted">
               {hasRateLimit ? `${formatMoney(sliderValue)}/hr` : 'No limit'}
             </span>
           </div>
@@ -201,9 +201,9 @@ export default function FilterPanel({
             step={RATE_SLIDER_STEP}
             value={sliderValue}
             onChange={(event) => onChange({ ...filters, maxHourlyRate: Number(event.target.value) })}
-            className="w-full accent-violet-500"
+            className="w-full accent-vermilion"
           />
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+          <div className="mt-2 flex items-center justify-between text-xs text-muted">
             <span>{formatMoney(RATE_SLIDER_MIN)}</span>
             <span>{formatMoney(RATE_SLIDER_MAX)}</span>
           </div>
@@ -225,7 +225,7 @@ export default function FilterPanel({
         <button
           type="button"
           onClick={() => onChange(DEFAULT_FILTERS)}
-          className="w-full rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-rose-400 hover:text-rose-400"
+          className="w-full rounded-xl border border-[#d3cabb] px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-rose-400 hover:text-rose-700"
         >
           Clear all filters
         </button>

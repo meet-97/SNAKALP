@@ -102,8 +102,15 @@ export interface VerificationSignals {
   pastWorkVerified: boolean;
 }
 
+export interface CreatorPublicLink {
+  id: string;
+  kind: string;
+  label: string;
+  url: string;
+}
+
 export interface Creator {
-  id: string; // 'creator-1' ... 'creator-8'
+  id: string; // Supabase profiles.id UUID for live creators
   name: string;
   handle: string; // e.g. '@pixel.nomad'
   avatarUrl: string; // may be '' -> UI shows initials
@@ -119,7 +126,10 @@ export interface Creator {
   rating: number; // 0 - 5
   completedProjects: number;
   verification: VerificationSignals;
+  /** Official SNAKALP verification approved by an administrator. */
+  officiallyVerified?: boolean;
   featuredWork: PortfolioItem[];
+  links?: CreatorPublicLink[];
 }
 
 // ---------- Brief ----------
@@ -148,6 +158,7 @@ export interface ProjectBrief {
   commercialUse: CommercialUse;
   status: BriefStatus;
   shortlistedCreatorIds: string[];
+  acceptedCreatorIds?: string[];
   assignedCreatorId?: string;
   createdAt: string; // ISO date string
 }
@@ -188,8 +199,10 @@ export interface MatchResult {
 
 export interface AppContextValue {
   briefs: ProjectBrief[];
-  addBrief: (draft: BriefDraft) => ProjectBrief;
-  shortlistCreator: (briefId: string, creatorId: string) => void;
-  assignCreator: (briefId: string, creatorId: string) => void;
-  setBriefStatus: (briefId: string, status: BriefStatus) => void;
+  loading: boolean;
+  refreshBriefs: () => Promise<void>;
+  addBrief: (draft: BriefDraft) => Promise<ProjectBrief | null>;
+  shortlistCreator: (briefId: string, creatorId: string) => Promise<boolean>;
+  assignCreator: (briefId: string, creatorId: string) => Promise<void>;
+  setBriefStatus: (briefId: string, status: BriefStatus) => Promise<void>;
 }
