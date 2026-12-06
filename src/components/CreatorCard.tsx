@@ -23,7 +23,7 @@ export default function CreatorCard({
   onQuickView?: (creator: Creator) => void
   index?: number
 }) {
-  const { isShortlisted, toggleShortlist, isComparing, toggleCompare } = useWorkspace()
+  const { canManageCreators, isShortlisted, toggleShortlist, isComparing, toggleCompare } = useWorkspace()
   const cover = creator.featuredWork[0]
   const saved = isShortlisted(creator.id)
   const comparing = isComparing(creator.id)
@@ -52,7 +52,7 @@ export default function CreatorCard({
           </span>
         )}
 
-        <button
+        {canManageCreators && <button
           type="button"
           onClick={() => toggleShortlist(creator.id, creator.handle)}
           aria-pressed={saved}
@@ -62,9 +62,9 @@ export default function CreatorCard({
           }`}
         >
           {saved ? <BookmarkCheck className="h-4 w-4" aria-hidden /> : <Bookmark className="h-4 w-4" aria-hidden />}
-        </button>
+        </button>}
 
-        <button
+        {canManageCreators && <button
           type="button"
           onClick={() => toggleCompare(creator.id)}
           aria-pressed={comparing}
@@ -74,7 +74,7 @@ export default function CreatorCard({
           }`}
         >
           {comparing ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Scale className="h-3.5 w-3.5" aria-hidden />} Compare
-        </button>
+        </button>}
 
         {/* Hover: reveal the proof behind the first piece of work */}
         {cover && (
@@ -120,7 +120,7 @@ export default function CreatorCard({
         </div>
 
         <div className="mt-3">
-          <VerificationBadges verification={creator.verification} size="sm" />
+          <VerificationBadges verification={creator.verification} officiallyVerified={creator.officiallyVerified} size="sm" />
         </div>
 
         <div className="mt-4 flex flex-wrap gap-1.5">

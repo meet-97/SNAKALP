@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 }
 
 async function Gate() {
-  // Only brands (and admins) can post briefs
-  const user = await requireRole(['brand', 'admin'])
+  // Only brand accounts can post briefs
+  const user = await requireRole(['brand'])
   return <BriefWizard defaultBrandName={user.companyName ?? user.displayName ?? ''} />
 }
 

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 }
 
 async function Gate() {
-  const user = await requireRole(['creator', 'admin'])
+  const user = await requireRole(['creator'])
   const data = await getStudioData(user.id)
   return <StudioEditor data={data} />
 }

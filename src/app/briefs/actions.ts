@@ -45,7 +45,7 @@ async function getIdentity() {
   }
 }
 
-function mapBrief(row: DbBrief, shortlistRows: { creator_profile_id: string }[], fallbackBrand: string): ProjectBrief {
+function mapBrief(row: DbBrief, shortlistRows: { creator_profile_id: string; status?: string }[], fallbackBrand: string): ProjectBrief {
   return {
     id: row.id,
     brandName: row.brand_name || fallbackBrand || 'Brand',
@@ -62,6 +62,7 @@ function mapBrief(row: DbBrief, shortlistRows: { creator_profile_id: string }[],
     commercialUse: row.commercial_use,
     status: row.status,
     shortlistedCreatorIds: shortlistRows.map((item) => item.creator_profile_id),
+    acceptedCreatorIds: shortlistRows.filter((item) => item.status === 'accepted').map((item) => item.creator_profile_id),
     ...(row.assigned_creator_profile_id ? { assignedCreatorId: row.assigned_creator_profile_id } : {}),
     createdAt: row.created_at,
   }
@@ -73,23 +74,28 @@ export async function listMyBriefs(): Promise<{ data: ProjectBrief[]; error?: st
 
   const { data: rows, error } = await supabase
     .from('briefs')
-    .select('id, brand_profile_id, brand_name, title, description, deliverable_type, style_tags, aspect_ratio, required_tools, required_skills, budget_min, budget_max, deadline_days, commercial_use, status, assigned_creator_profile_id, created_at')
+    .select('id, brand_profile_id, title, description, deliverable_type, style_tags, aspect_ratio, required_tools, required_skills, budget_min, budget_max, deadline_days, commercial_use, status, assigned_creator_profile_id, created_at')
     .eq('brand_profile_id', userId)
     .order('created_at', { ascending: false })
   if (error) return { data: [], error: error.message }
   const ids = (rows ?? []).map((row) => row.id)
-  let shortlistRows: { brief_id: string; creator_profile_id: string }[] = []
+  let shortlistRows: { brief_id: string; creator_profile_id: string; status: string }[] = []
   if (ids.length) {
     const result = await supabase
       .from('brief_shortlists')
-      .select('brief_id, creator_profile_id')
+      .select('brief_id, creator_profile_id, status')
       .in('brief_id', ids)
     if (result.error) return { data: [], error: result.error.message }
     shortlistRows = result.data ?? []
   }
+  const names = ids.length
+    ? await supabase.rpc('get_visible_brief_brand_names', { brief_ids: ids })
+    : { data: [], error: null }
+  if (names.error) return { data: [], error: names.error.message }
+  const brandNames = new Map<string, string>((names.data ?? []).map((item: { brief_id: string; brand_name: string }) => [item.brief_id, item.brand_name]))
   return {
     data: (rows ?? []).map((row) => mapBrief(
-      row as DbBrief,
+      { ...row, brand_name: brandNames.get(row.id) ?? companyName ?? 'Your brand' } as DbBrief,
       shortlistRows.filter((item) => item.brief_id === row.id),
       companyName ?? 'Your brand'
     )),
@@ -119,7 +125,7 @@ export async function createBrief(draft: BriefDraft): Promise<{ data?: ProjectBr
     commercial_use: draft.commercialUse,
     status: 'open',
   }
-  const { data: row, error } = await supabase.from('briefs').insert(insert).select('*').single()
+  const { data: row, error } = await supabase.from('briefs').insert(insert).select('id, brand_profile_id, title, description, deliverable_type, style_tags, aspect_ratio, required_tools, required_skills, budget_min, budget_max, deadline_days, commercial_use, status, assigned_creator_profile_id, created_at').single()
   if (error || !row) return { error: error?.message ?? 'Could not create the brief.' }
   revalidatePath('/briefs')
   return { data: mapBrief(row as DbBrief, [], insert.brand_name) }

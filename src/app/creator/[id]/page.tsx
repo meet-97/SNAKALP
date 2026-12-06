@@ -11,10 +11,13 @@ import { ALL_MEDIA_TYPES, MEDIA_TYPE_LABELS } from '@/data/options'
 import { formatMoney } from '@/lib/format'
 import VerificationBadges from '@/components/VerificationBadges'
 import WorkflowModal from '@/components/WorkflowModal'
+import ReportCreatorButton from '@/components/ReportCreatorButton'
+import { useWorkspace } from '@/context/WorkspaceContext'
 
 function CreatorProfileContent() {
   const params = useParams<{ id: string }>()
   const { briefs, shortlistCreator } = useAppState()
+  const { canManageCreators, role } = useWorkspace()
   const { creators, loading: creatorsLoading, error } = useCreators()
   const [selectedItem, setSelectedItem] = useState<PortfolioItem | null>(null)
   const [selectedBriefId, setSelectedBriefId] = useState('')
@@ -60,11 +63,13 @@ function CreatorProfileContent() {
               <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-lime px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-wider">{creator.experienceLevel} creator</span><span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-muted"><BadgeCheck className="h-3.5 w-3.5 text-vermilion" /> Workflow-first profile</span></div>
               <h1 className="mt-4 break-words font-display text-4xl leading-[0.98] tracking-tight sm:text-6xl">{creator.handle}</h1>
               <p className="mt-3 max-w-2xl text-base leading-7 text-muted">{creator.headline}</p>
-              <div className="mt-4"><VerificationBadges verification={creator.verification} size="md" /></div>
+              <div className="mt-4"><VerificationBadges verification={creator.verification} officiallyVerified={creator.officiallyVerified} size="md" /></div>
               <p className="mt-5 max-w-3xl text-sm leading-7 text-muted">{creator.bio}</p>
             </div>
           </div>
         </section>
+
+        {(role === 'brand' || role === 'creator') && <div className="flex justify-end"><ReportCreatorButton creatorId={creator.id} /></div>}
 
         <section aria-label="Creator statistics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map(({ label, value, icon: Icon }, index) => <article key={label} className="rounded-2xl border border-[#e8e0d2] bg-card p-4 sm:p-5"><div className="flex items-center justify-between"><span className="font-mono text-[9px] uppercase tracking-[0.15em] text-muted">{label}</span><Icon className={`h-4 w-4 ${index === 0 ? 'text-vermilion' : 'text-muted'}`} /></div><p className="mt-4 font-display text-2xl sm:text-3xl">{value}</p></article>)}
@@ -75,13 +80,13 @@ function CreatorProfileContent() {
         </section>
         {creator.links && creator.links.length > 0 && <section className="rounded-[1.75rem] border border-[#e8e0d2] bg-card p-5 sm:p-7"><p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Elsewhere on the web</p><div className="mt-4 flex flex-wrap gap-3">{creator.links.map((link) => <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-ink/15 px-4 py-2 text-sm transition hover:border-ink hover:bg-paper">{link.label}</a>)}</div></section>}
 
-        <section className="grid gap-5 rounded-[1.75rem] border border-ink bg-ink p-5 text-paper sm:grid-cols-[1fr_auto] sm:items-center sm:p-7">
+        {canManageCreators && <section className="grid gap-5 rounded-[1.75rem] border border-ink bg-ink p-5 text-paper sm:grid-cols-[1fr_auto] sm:items-center sm:p-7">
           <div><p className="font-mono text-[9px] uppercase tracking-[0.18em] text-lime">Build your shortlist</p><h2 className="mt-2 font-display text-3xl">A good fit starts with a brief.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-paper/65">Choose one of your open briefs to add this creator to its shortlist.</p></div>
           <div className="flex min-w-0 flex-col gap-2 sm:w-80">
             {openBriefs.length === 0 ? <Link href="/briefs/new" className="inline-flex items-center justify-center gap-2 rounded-full bg-lime px-5 py-3 text-sm font-semibold text-ink">Create a brief <ArrowUpRight className="h-4 w-4" /></Link> : <><select aria-label="Choose an open brief" value={selectedBriefId} onChange={(event) => { setSelectedBriefId(event.target.value); setConfirmation('') }} className="w-full rounded-full border border-white/20 bg-white/10 px-4 py-3 text-sm text-paper outline-none"><option value="" className="text-ink">Choose an open brief…</option>{openBriefs.map((brief) => <option key={brief.id} value={brief.id} className="text-ink">{brief.brandName} — {brief.title}</option>)}</select><button type="button" onClick={() => void handleShortlist()} disabled={!selectedBriefId} className="rounded-full bg-lime px-5 py-3 text-sm font-semibold text-ink transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40">Shortlist creator</button></>}
             {confirmation && <p role="status" className="text-xs text-lime">{confirmation}</p>}
           </div>
-        </section>
+        </section>}
 
         <section className="space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[0.18em] text-vermilion">Selected work</p><h2 className="mt-1 font-display text-4xl">Portfolio<span className="text-vermilion">.</span></h2></div><p className="font-mono text-[10px] uppercase tracking-wider text-muted">{creator.featuredWork.length} pieces · tap to inspect workflow</p></div>

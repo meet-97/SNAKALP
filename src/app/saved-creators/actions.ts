@@ -3,6 +3,16 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 
+
+export async function getWorkspaceRole(): Promise<'brand' | 'creator' | 'admin' | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.getClaims()
+  const userId = data?.claims?.sub
+  if (error || typeof userId !== 'string') return null
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
+  return profile?.role === 'brand' || profile?.role === 'creator' || profile?.role === 'admin' ? profile.role : null
+}
+
 async function getBrandClient() {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getClaims()

@@ -38,7 +38,7 @@ export default function DiscoverPage() {
   const [selectedWork, setSelectedWork] = useState<SelectedWork | null>(null)
   const [quickView, setQuickView] = useState<Creator | null>(null)
   const [compareOpen, setCompareOpen] = useState(false)
-  const { compare, clearCompare, toggleCompare } = useWorkspace()
+  const { canManageCreators, compare, clearCompare, toggleCompare } = useWorkspace()
   const { creators, loading, error } = useCreators()
 
   const results = useMemo(
@@ -190,7 +190,7 @@ export default function DiscoverPage() {
 
       {/* Compare bar */}
       <AnimatePresence>
-        {compareCreators.length > 0 && (
+        {canManageCreators && compareCreators.length > 0 && (
           <motion.div
             className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4"
             initial={{ y: 80, opacity: 0 }}
@@ -241,7 +241,7 @@ export default function DiscoverPage() {
         onClose={closeQuickView}
         onOpenWork={(item, owner) => setSelectedWork({ item, creator: owner })}
       />
-      <CompareDrawer creators={compareCreators} open={compareOpen} onClose={closeCompare} />
+      {canManageCreators && <CompareDrawer creators={compareCreators} open={compareOpen} onClose={closeCompare} />}
       <WorkflowModal
         item={selectedWork ? selectedWork.item : null}
         creator={selectedWork ? selectedWork.creator : null}

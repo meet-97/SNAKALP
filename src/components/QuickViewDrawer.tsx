@@ -69,7 +69,7 @@ export default function QuickViewDrawer({
               <div>
                 <h2 className="font-display text-5xl leading-none tracking-tight">{creator.handle}</h2>
                 <p className="mt-3 text-muted">{creator.headline}</p>
-                <div className="mt-3"><VerificationBadges verification={creator.verification} size="md" /></div>
+                <div className="mt-3"><VerificationBadges verification={creator.verification} officiallyVerified={creator.officiallyVerified} size="md" /></div>
               </div>
 
               <p className="text-sm leading-relaxed">{creator.bio}</p>

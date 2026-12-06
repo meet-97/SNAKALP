@@ -1,13 +1,14 @@
 'use client'
 
 import { AlertTriangle, Check, Loader2, Lock, Plus } from 'lucide-react'
-import { useActionState, useEffect, useState } from 'react'
-import { addLink, saveProfileBasics, saveUsername, type StudioState } from '@/app/studio/actions'
+import { useActionState, useEffect, useState, useTransition } from 'react'
+import { addLink, requestCreatorVerification, saveProfileBasics, saveUsername, type StudioState } from '@/app/studio/actions'
 import LinkCard from '@/components/studio/LinkCard'
 import PortfolioManager from '@/components/studio/PortfolioManager'
 import CreatorMarketplaceSettings from '@/components/studio/CreatorMarketplaceSettings'
 import { LINK_KINDS, MAX_LINKS } from '@/lib/links'
 import { createClient } from '@/lib/supabase/client'
+import { toast } from 'sonner'
 import type { StudioData } from '@/lib/studio'
 
 const USERNAME_RE = /^[a-z][a-z0-9._]{2,19}$/
@@ -40,6 +41,8 @@ export default function StudioEditor({ data }: { data: StudioData }) {
   const [usernameState, usernameAction, usernamePending] = useActionState(saveUsername, null)
   const [basicsState, basicsAction, basicsPending] = useActionState(saveProfileBasics, null)
   const [linkState, linkAction, linkPending] = useActionState(addLink, null)
+  const [verificationNote, setVerificationNote] = useState('')
+  const [verificationPending, startVerification] = useTransition()
 
   useEffect(() => {
     const value = username.trim().toLowerCase()
@@ -81,6 +84,18 @@ export default function StudioEditor({ data }: { data: StudioData }) {
           </p>
         </div>
       )}
+
+      <section className="mt-8 rounded-3xl border border-ink/10 bg-card p-6 sm:p-8">
+        <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Trust / Verification</p>
+        <h2 className="mt-2 font-display text-2xl">Request creator verification</h2>
+        <p className="mt-2 max-w-2xl text-sm text-muted">Tell the SNAKALP team what evidence you have available, such as original workflow records, portfolio ownership or relevant client work. An admin will review your request.</p>
+        <textarea value={verificationNote} onChange={(event) => setVerificationNote(event.target.value)} maxLength={1000} placeholder="Add a short note about your verification evidence..." className="mt-4 min-h-24 w-full rounded-2xl border border-ink/15 bg-paper p-3 text-sm outline-none focus:border-vermilion" />
+        <button type="button" disabled={verificationPending} onClick={() => startVerification(async () => {
+          const result = await requestCreatorVerification(verificationNote)
+          if (result.error) toast.error(result.error)
+          else { toast.success('Verification request submitted.'); setVerificationNote('') }
+        })} className="mt-3 rounded-full bg-ink px-5 py-3 text-xs font-semibold text-paper disabled:opacity-50">{verificationPending ? 'Submitting…' : 'Submit for review'}</button>
+      </section>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_400px]">
         <div className="space-y-8">

@@ -173,7 +173,23 @@ export default function HomeView({ viewer }: { viewer: Viewer }) {
   }, [latest, creators])
   const saved = shortlist.map((id) => creators.find((c) => c.id === id)).filter((c): c is Creator => Boolean(c))
   const firstName = viewer?.name.split(/\s+/)[0] ?? ''
-  const isBrand = viewer?.role === 'brand' || viewer?.role === 'admin'
+  const isBrand = viewer?.role === 'brand'
+
+  if (viewer?.role === 'admin') {
+    return (
+      <main className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <section className="overflow-hidden rounded-[2rem] bg-ink p-8 text-paper sm:p-12">
+          <p className="font-mono text-[10px] uppercase tracking-[.2em] text-lime">SNAKALP / Owner workspace</p>
+          <h1 className="mt-4 font-display text-5xl sm:text-7xl">Welcome back,<br/><em className="text-lime">{firstName || 'Admin'}.</em></h1>
+          <p className="mt-5 max-w-xl text-sm leading-6 text-white/65">Your administrator account is separate from creator and brand workspaces. Manage platform operations from the admin console.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/admin" className="rounded-full bg-lime px-6 py-3 text-sm font-semibold text-ink transition hover:bg-white">Open admin console</Link>
+            <Link href="/discover" className="rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-paper transition hover:bg-white/10">Browse creators</Link>
+          </div>
+        </section>
+      </main>
+    )
+  }
 
   return (
     <div>

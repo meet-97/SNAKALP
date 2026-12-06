@@ -19,6 +19,7 @@ type PublicProfileRow = {
   tools_verified: boolean | null
   workflow_verified: boolean | null
   past_work_verified: boolean | null
+  verification_status: string | null
   completed_projects: number | null
   rating: number | string | null
 }
@@ -91,6 +92,7 @@ function mapCreator(row: PublicProfileRow, work: PortfolioItem[], links: LinkRow
     turnaroundDays: row.turnaround_days ?? 0,
     rating: numberOr(row.rating, 0),
     completedProjects: row.completed_projects ?? 0,
+    officiallyVerified: row.verification_status === 'approved',
     verification: {
       toolsVerified: row.tools_verified === true,
       workflowVerified: row.workflow_verified === true,
@@ -105,7 +107,7 @@ export async function listPublishedCreators(): Promise<{ data: Creator[]; error?
   const supabase = await createClient()
   const { data: rawProfiles, error } = await supabase
     .from('creator_public_profiles')
-    .select('profile_id, username, headline, bio, avatar_url, experience_level, tools_used, skills, specializations, content_types, hourly_rate, turnaround_days, tools_verified, workflow_verified, past_work_verified, completed_projects, rating')
+    .select('profile_id, username, headline, bio, avatar_url, experience_level, tools_used, skills, specializations, content_types, hourly_rate, turnaround_days, tools_verified, workflow_verified, past_work_verified, verification_status, completed_projects, rating')
     .eq('is_published', true)
     .not('username', 'is', null)
     .order('rating', { ascending: false })
@@ -141,4 +143,22 @@ export async function listPublishedCreators(): Promise<{ data: Creator[]; error?
       links.filter((link) => link.profile_id === profile.profile_id),
     )),
   }
+}
+
+
+export async function submitCreatorReport(targetProfileId: string, reason: string, details: string) {
+  const supabase = await createClient()
+  const { data, error: claimsError } = await supabase.auth.getClaims()
+  const userId = data?.claims?.sub
+  if (claimsError || typeof userId !== 'string') return { error: 'Please sign in before reporting a profile.' }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetProfileId)) return { error: 'Invalid creator profile.' }
+  if (targetProfileId === userId) return { error: 'You cannot report your own profile.' }
+  if (reason.trim().length < 3) return { error: 'Choose a clear report reason.' }
+  const { error } = await supabase.rpc('submit_content_report', {
+    target_profile_id: targetProfileId,
+    report_reason: reason.trim().slice(0, 120),
+    report_details: details.trim().slice(0, 2000),
+  })
+  if (error) return { error: error.message }
+  return { success: true }
 }

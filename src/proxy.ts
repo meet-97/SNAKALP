@@ -31,6 +31,7 @@ export async function proxy(request: NextRequest) {
   const isSignedIn = Boolean(data?.claims)
   const isGuest = request.cookies.get('snakalp_guest')?.value === '1'
   const { pathname } = request.nextUrl
+  const isCronPath = pathname === '/api/cron/process-account-deletions'
 
   // Any redirect we send must also carry the refreshed login cookies
   function redirectTo(path: string) {
@@ -43,15 +44,27 @@ export async function proxy(request: NextRequest) {
   }
 
   // The API (for example the AI brief builder) costs money, so it needs a signed-in user
-  if (pathname.startsWith('/api/') && !isSignedIn) {
+  if (pathname.startsWith('/api/') && !isSignedIn && !isCronPath) {
     return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
   }
 
-  const isPublicPath = pathname === '/login' || pathname.startsWith('/auth/')
+  const isPublicPath = pathname === '/login' || pathname === '/account-restricted' || isCronPath || pathname.startsWith('/auth/')
 
   // First-time visitors see the login page, unless they chose guest mode
   if (!isSignedIn && !isGuest && !isPublicPath) {
     return redirectTo('/login')
+  }
+
+  // Restricted accounts can only view the restriction page and auth routes.
+  if (isSignedIn && !isPublicPath) {
+    const userId = data?.claims?.sub
+    if (typeof userId === 'string') {
+      const { data: profile } = await supabase.from('profiles')
+        .select('account_status, suspended_until')
+        .eq('id', userId).maybeSingle()
+      const expired = profile?.account_status === 'suspended' && profile.suspended_until && new Date(profile.suspended_until).getTime() <= Date.now()
+      if (profile && profile.account_status !== 'active' && !expired) return redirectTo('/account-restricted')
+    }
   }
 
   // Already signed in? No need to see the login page again

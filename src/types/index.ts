@@ -126,6 +126,8 @@ export interface Creator {
   rating: number; // 0 - 5
   completedProjects: number;
   verification: VerificationSignals;
+  /** Official SNAKALP verification approved by an administrator. */
+  officiallyVerified?: boolean;
   featuredWork: PortfolioItem[];
   links?: CreatorPublicLink[];
 }
@@ -156,6 +158,7 @@ export interface ProjectBrief {
   commercialUse: CommercialUse;
   status: BriefStatus;
   shortlistedCreatorIds: string[];
+  acceptedCreatorIds?: string[];
   assignedCreatorId?: string;
   createdAt: string; // ISO date string
 }

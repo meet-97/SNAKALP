@@ -7,13 +7,9 @@ import { useEffect, useRef, useState } from 'react'
 import { signOut } from '@/app/auth/actions'
 import { OPEN_PALETTE_EVENT } from '@/components/CommandPalette'
 import type { CurrentUser } from '@/lib/auth'
+import { listMyNotifications, markNotificationRead, markAllNotificationsRead } from '@/app/phase8/actions'
+import type { NotificationItem } from '@/app/phase8/actions'
 
-// Preview data. Real notifications arrive with the invitation flow (Phase 8).
-const SAMPLE_NOTIFICATIONS = [
-  { id: 1, text: 'A creator accepted your invitation', time: '10 min ago' },
-  { id: 2, text: '3 new matches for "Summer reel"', time: 'Yesterday' },
-  { id: 3, text: 'Welcome to SNAKALP', time: '2 days ago' },
-]
 
 function useOutsideClick(onOutside: () => void) {
   const ref = useRef<HTMLDivElement>(null)
@@ -42,18 +38,52 @@ export default function Navbar({ user }: { user: CurrentUser | null }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [notificationsLoading, setNotificationsLoading] = useState(false)
   const menuRef = useOutsideClick(() => setMenuOpen(false))
   const bellRef = useOutsideClick(() => setBellOpen(false))
 
-  // The login and welcome pages have their own full-screen design
-  if (pathname === '/login' || pathname === '/welcome') return null
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    listMyNotifications().then((result) => {
+      if (!active) return
+      setNotifications(result.data)
+      setUnreadCount(result.unread)
+    })
+    return () => { active = false }
+  }, [user?.id])
 
-  const canPostBrief = user?.role === 'brand' || user?.role === 'admin'
+  async function refreshNotifications() {
+    if (!user) return
+    setNotificationsLoading(true)
+    const result = await listMyNotifications()
+    setNotifications(result.data); setUnreadCount(result.unread); setNotificationsLoading(false)
+  }
+
+  async function openNotification(item: NotificationItem) {
+    if (!item.read_at) {
+      await markNotificationRead(item.id)
+      setNotifications((current) => current.map((n) => n.id === item.id ? { ...n, read_at: new Date().toISOString() } : n))
+      setUnreadCount((count) => Math.max(0, count - 1))
+    }
+    setBellOpen(false)
+    window.location.href = item.href.startsWith('/') ? item.href : '/'
+  }
+
+  // The login and welcome pages have their own full-screen design
+  if (pathname === '/login' || pathname === '/welcome' || pathname === '/account-restricted') return null
+
+  const canPostBrief = user?.role === 'brand'
   const links = [
     { href: '/', label: 'Home' },
     { href: '/discover', label: 'Discover' },
     ...(canPostBrief ? [{ href: '/briefs', label: 'Briefs' }] : []),
-    ...(user?.role === 'creator' || user?.role === 'admin' ? [{ href: '/studio', label: 'Studio' }] : []),
+    ...(user?.role === 'creator' ? [{ href: '/invitations', label: 'Invitations' }] : []),
+    ...(user ? [{ href: '/messages', label: 'Messages' }] : []),
+    ...(user?.role === 'creator' ? [{ href: '/studio', label: 'Studio' }] : []),
+    ...(user?.role === 'admin' ? [{ href: '/admin', label: 'Admin' }] : []),
   ]
 
   return (
@@ -97,28 +127,29 @@ export default function Navbar({ user }: { user: CurrentUser | null }) {
             <div className="relative" ref={bellRef}>
               <button
                 type="button"
-                onClick={() => setBellOpen((v) => !v)}
+                onClick={() => { const next = !bellOpen; setBellOpen(next); if (next) void refreshNotifications() }}
                 aria-label="Notifications"
                 aria-expanded={bellOpen}
                 className="relative flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 bg-card transition hover:border-ink/40"
               >
                 <Bell className="h-4 w-4" aria-hidden />
-                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-vermilion" />
+                {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-vermilion px-1 font-mono text-[9px] text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
               </button>
               {bellOpen && (
                 <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-ink/10 bg-card shadow-[0_30px_60px_-30px_rgba(20,17,15,0.5)]">
                   <div className="flex items-center justify-between border-b border-ink/10 px-4 py-3">
                     <span className="font-display text-lg">Notifications</span>
-                    <span className="rounded-full bg-lime px-2 py-0.5 font-mono text-[10px] uppercase">Preview</span>
+                    <button type="button" onClick={async () => { await markAllNotificationsRead(); setNotifications((items) => items.map((item) => ({ ...item, read_at: item.read_at || new Date().toISOString() }))); setUnreadCount(0) }} className="font-mono text-[9px] uppercase text-muted hover:text-ink">Mark all read</button>
                   </div>
-                  <ul>
-                    {SAMPLE_NOTIFICATIONS.map((item) => (
-                      <li key={item.id} className="border-b border-ink/5 px-4 py-3 last:border-0">
-                        <p className="text-sm">{item.text}</p>
-                        <p className="mt-0.5 font-mono text-[10px] uppercase text-muted">{item.time}</p>
-                      </li>
+                  <div className="max-h-96 overflow-y-auto">
+                    {notificationsLoading ? <p className="p-5 text-xs text-muted">Refreshing…</p> : notifications.length === 0 ? <p className="p-5 text-xs text-muted">No notifications yet.</p> : notifications.map((item) => (
+                      <button type="button" key={item.id} onClick={() => void openNotification(item)} className={`block w-full border-b border-ink/5 px-4 py-3 text-left last:border-0 hover:bg-ink/5 ${item.read_at ? '' : 'bg-lime/10'}`}>
+                        <p className="text-sm font-medium">{item.title}</p><p className="mt-0.5 text-xs text-muted">{item.body}</p>
+                        <p className="mt-1 font-mono text-[9px] uppercase text-muted">{new Date(item.created_at).toLocaleString()}</p>
+                      </button>
                     ))}
-                  </ul>
+                  </div>
+                  <button type="button" onClick={() => void refreshNotifications()} className="w-full border-t border-ink/10 px-4 py-2 font-mono text-[9px] uppercase tracking-widest text-muted hover:text-ink">Refresh</button>
                 </div>
               )}
             </div>

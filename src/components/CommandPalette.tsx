@@ -1,7 +1,7 @@
 'use client'
 
 import { Command } from 'cmdk'
-import { Compass, FilePlus, FileText, Home, LogIn, Search, Trash2, User } from 'lucide-react'
+import { Compass, FilePlus, FileText, Home, LogIn, Search, ShieldCheck, Trash2, User } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useCreators } from '@/context/CreatorContext'
@@ -19,7 +19,7 @@ export default function CommandPalette() {
   const [open, setOpen] = useState(false)
   const router = useRouter()
   const pathname = usePathname()
-  const { clearShortlist, shortlist } = useWorkspace()
+  const { clearShortlist, shortlist, role } = useWorkspace()
   const { creators } = useCreators()
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function CommandPalette() {
     [router]
   )
 
-  if (pathname === '/login' || pathname === '/welcome') return null
+  if (pathname === '/login' || pathname === '/welcome' || pathname === '/account-restricted') return null
 
   return (
     <Command.Dialog
@@ -79,12 +79,20 @@ export default function CommandPalette() {
           <Command.Item value="discover creators browse" onSelect={() => go('/discover')} className={itemClass}>
             <Compass className="h-4 w-4" aria-hidden /> Discover creators
           </Command.Item>
-          <Command.Item value="new brief post create wizard" onSelect={() => go('/briefs/new')} className={itemClass}>
-            <FilePlus className="h-4 w-4" aria-hidden /> Start a new brief
-          </Command.Item>
-          <Command.Item value="briefs my briefs" onSelect={() => go('/briefs')} className={itemClass}>
-            <FileText className="h-4 w-4" aria-hidden /> Briefs
-          </Command.Item>
+          {role === 'brand' && <>
+            <Command.Item value="new brief post create wizard" onSelect={() => go('/briefs/new')} className={itemClass}>
+              <FilePlus className="h-4 w-4" aria-hidden /> Start a new brief
+            </Command.Item>
+            <Command.Item value="briefs my briefs" onSelect={() => go('/briefs')} className={itemClass}>
+              <FileText className="h-4 w-4" aria-hidden /> Briefs
+            </Command.Item>
+          </>}
+          {role === 'creator' && <Command.Item value="creator studio profile portfolio" onSelect={() => go('/studio')} className={itemClass}>
+            <User className="h-4 w-4" aria-hidden /> Creator Studio
+          </Command.Item>}
+          {role === 'admin' && <Command.Item value="admin console moderation accounts" onSelect={() => go('/admin')} className={itemClass}>
+            <ShieldCheck className="h-4 w-4" aria-hidden /> Admin console
+          </Command.Item>}
           <Command.Item value="sign in switch account login" onSelect={() => go('/login')} className={itemClass}>
             <LogIn className="h-4 w-4" aria-hidden /> Sign in or switch account
           </Command.Item>

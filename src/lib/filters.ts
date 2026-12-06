@@ -96,7 +96,12 @@ export function sortCreators(
 
   switch (sortBy) {
     case 'rating':
-      return copy.sort((a, b) => b.rating - a.rating);
+      // A small +0.15 rating-equivalent nudge gives officially verified creators
+      // modest visibility without allowing the badge to dominate creator quality.
+      return copy.sort((a, b) =>
+        (b.rating + (b.officiallyVerified ? 0.15 : 0)) -
+        (a.rating + (a.officiallyVerified ? 0.15 : 0))
+      );
     case 'rate-low':
       return copy.sort((a, b) => a.hourlyRate - b.hourlyRate);
     case 'rate-high':

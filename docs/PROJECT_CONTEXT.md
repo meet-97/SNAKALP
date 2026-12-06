@@ -1,6 +1,6 @@
 # SNAKALP - Project Context (master handoff file)
 
-Version: v3 | Last updated: 2026-12-05
+Version: v6 | Last updated: 2026-12-06
 Keep this file in the repo as `docs/PROJECT_CONTEXT.md`. It is the single source of truth for any new AI chat.
 NEVER write passwords, API keys or the contents of `.env.local` in this file.
 
@@ -55,7 +55,41 @@ Built and working (delivered as zips; owner confirmed earlier steps work):
 - Home `/` (role-aware dashboard; guest hero), Discover `/discover` (sticky filter bar with popovers, quick filters, grid/list, sort, Compare up to 3, Quick view drawer, Save to shortlist), Proof Feed masonry, brief wizard `/briefs/new` (4 steps, AI idea box, live matches panel). Phase 6d rebuilds `/briefs`, `/creator/[id]`, and `WorkflowModal` in the new design.
 - Creator Studio `/studio` (Step 7a code delivered): username with live availability check, headline, bio, links to work on other platforms as premium cards, live preview of the public card. REQUIRES the Step 7a SQL to be run in Supabase first (the page shows a notice if not).
 
-Still MOCK or incomplete: notifications, admin analytics, verification review, profile views and some dashboard sample metrics. Creator discovery, portfolio records, brand briefs and saved creators now use Supabase in the Phase 7B implementation package; creator portfolio media is currently added by HTTPS URL (Supabase Storage upload is not yet wired). Compare selection remains browser-session state.
+Remaining mock or incomplete areas: home dashboard sample metrics and profile views; notification refresh is manual/on-open (no realtime or push); creator portfolio media is currently added by HTTPS URL (Supabase Storage upload is not yet wired); Compare selection remains browser-session state. Creator discovery, portfolio records, briefs, saved creators, notifications, creator verification review and profile-report moderation are connected to Supabase.
+
+## 3A. Phase 8 refinements (2026-12-06)
+
+- Creator accounts can browse public creators, but the Save creator and Compare controls are brand-only. The creator profile page's "Build your shortlist" panel is also brand-only. The saved-creators server actions already enforce brand role; the workspace now loads the signed-in role and hides/guards these client controls.
+- Creator invitations show the complete project brief: description, deliverable, style tags, aspect ratio, required tools, required skills, budget, deadline and commercial-use requirements.
+- Brand identity remains masked for pending and declined invitations. After acceptance, the creator can see the brand name.
+- Database privacy hardening revokes table-level SELECT on `public.briefs` from `PUBLIC`, `anon` and `authenticated`, then grants authenticated users SELECT only on non-private brief columns. The `brand_name` column is exposed through `get_visible_brief_brand_names(uuid[])` only to the owning brand or a creator whose invitation is accepted.
+- The brief server actions must not use `select('*')` or request `brand_name` directly. They fetch the permitted brief columns and use the guarded RPC for the brand's own brief labels.
+- Invitations now use staggered entrance/exit animations, animated status/progress treatments and more prominent accept/pass actions. Chat bubbles animate into view, the thread scrolls to the newest message, the composer sends on Enter (Shift+Enter inserts a newline), and a sending indicator appears. These are UI animations; realtime transport/push notifications are not included.
+- Apply the updated `docs/database/phase8-invitations-messaging.sql` after the Phase 8 migration. It is safe to re-run and includes the additional `briefs` column-grant and brand-name RPC hardening.
+
+
+
+## 3B. Phase 9 admin foundation (2026-12-06)
+
+- Admin login decision: dedicated email/password through Supabase Auth. The owner creates the Auth user and manually sets `profiles.role = 'admin'`; public signup must never offer admin as a role. Never store or request the admin password in code/chat/context.
+- Added `/admin`, guarded with `requireRole(['admin'])` inside a Suspense boundary.
+- Added `docs/database/phase9-admin.sql`: verification request storage, content profile reports, admin audit log, creator verification request RPC, report submission RPC, admin dashboard read RPC, verification review RPC and report review RPC. All admin RPCs check the authenticated profile's `admin` role; sensitive tables have RLS enabled and direct client grants revoked.
+- Added admin dashboard overview metrics, pending creator verification review, open report moderation, read-only account/username directory, and audit log.
+- Creator Studio now includes a verification request action. It submits evidence notes through the database RPC.
+- Phase 9 was the initial admin foundation. Phase 10 extends it with account moderation, delayed deletion, profile reporting and role separation; see Section 3C. Message-level/portfolio-item moderation, pagination/export and historical analytics remain incomplete.
+
+## 3C. Phase 10 admin account safety (2026-12-06)
+
+- Admin accounts are a separate workspace. Admin is removed from the Studio and brief-posting Navbar links, command palette actions and Home dashboard. `/studio` and `/briefs` are server-gated to creator and brand roles respectively; Studio server actions also resolve only creator accounts. Brief creation server actions already enforce brand-only access.
+- `docs/database/phase10-account-safety.sql` adds profile account state, warning counts, moderation event history and delayed deletion requests. It adds restrictive RLS policies and an actor guard trigger to stop suspended/pending-deletion users from reading/writing authenticated marketplace tables or bypassing restrictions through existing SECURITY DEFINER write RPCs. The guarded brand-name RPC also checks account status.
+- Admin actions: warning, indefinite suspension, temporary ban (1 hour–365 days), restore. Warning creates an in-app notification; suspension/ban blocks normal app routes and authenticated database access. Temporary bans expire automatically for access checks; an admin may use Restore to clear the displayed status. Admin accounts cannot be suspended/deleted through this UI, and admins cannot moderate their own account.
+- Public creator pages now include Report profile; reports feed the Admin > Reports queue. Message-level and individual portfolio-item reporting are not yet included.
+- Permanent deletion requires re-entering the current admin password through Supabase Auth and typing `DELETE`. The password is never stored. The target account is immediately put into `pending_deletion` and blocked. The database schedules Auth-user deletion no earlier than 24 hours later. Admins can cancel a scheduled request before processing. Admin accounts cannot be deleted through this UI.
+- Actual Auth deletion is performed only by `src/app/api/cron/process-account-deletions/route.ts` using `SUPABASE_SERVICE_ROLE_KEY`, which is server-only. `vercel.json` schedules it daily at 00:00 UTC; therefore 24 hours is a minimum grace period and deletion may occur later. `CRON_SECRET` protects the endpoint. Configure both secrets in local/Vercel environments; never put either in frontend code or Git.
+- The Chat composer textarea now explicitly removes its extra focus outline while preserving the rounded focus treatment on the parent composer.
+- Apply `docs/database/phase10-account-safety.sql` after Phase 9. Back up the database first. This migration has not been executed against the live Supabase project in this environment.
+- Verification here: TypeScript transpilation passed for all changed TS/TSX files. A full `tsc --noEmit` could not be verified because this source snapshot has no `node_modules`; diagnostics were dominated by missing Next/React/Supabase packages. No production build, live SQL execution, browser test or cron execution was performed. The owner must run local checks and test with disposable accounts before committing/deploying.
+- Remaining limitations: no message/portfolio-specific reports, no realtime/push notifications, attachments, typing/read receipts, historical analytics/time-series, export or pagination.
 
 ## 4. Tech stack
 
@@ -142,11 +176,11 @@ Merge to live later: open a Pull Request from `feature/auth` into `main` on GitH
 
 ## 12. Environment variables (names only)
 
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, optional `ANTHROPIC_API_KEY` (server only), optional `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`). Set them in `.env.local` and in Vercel (Production AND Preview).
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only; required by Phase 10 deletion cron; never expose with `NEXT_PUBLIC_`), `CRON_SECRET` (server-only; protects the scheduled deletion endpoint), optional `ANTHROPIC_API_KEY` (server only), optional `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`). Set them in `.env.local` and in Vercel (Production AND Preview). Never commit `.env.local` or any secret values.
 
 ## 13. Roadmap and open items
 
-Phase 6c/6d are applied in the current project branch. Phase 7B is the active database integration milestone.
+Phases 6c/6d, 7B, 8 and the Phase 9 admin foundation are applied in the current working branch. Phase 10 account safety is the next database migration to apply.
 
 Phase 6d implementation notes:
 - `/creator/[id]` uses the cream/ink/vermilion/lime design system, retains portfolio grouping and shortlist action, and displays the public `handle` rather than the private `Creator.name`.
@@ -156,11 +190,11 @@ Phase 6d implementation notes:
 - Verification so far: TypeScript/TSX syntax transpilation completed for all 59 source files with no syntax errors. A full dependency-backed `tsc` and Next build were not run because `npm ci` could not complete in this environment. Owner must run the normal local checks after applying the zip.
 Phase 7B: public creator discovery, creator portfolio CRUD, public creator profiles, brief persistence and saved creators. Direct media uploads and portfolio edit-in-place remain follow-up work; current portfolio items use HTTPS media URLs.
 Phase 8: invitations (pending, accepted, declined), notifications (real), masked chat (conversations, messages; block emails/phones in messages; admin audit access disclosed in terms), brief wizard hooked to the database, shortlist board (drag and drop).
-Phase 9: admin area (hidden by role): real analytics, verification queue, username review, moderation.
-Phase 10: payments, fee setting and escrow; launch readiness: email confirmation ON, live URLs in Google and Supabase, Privacy Policy and Terms pages, error pages, backups/plan upgrade, delete test users, custom domain.
+Phase 9: admin foundation. Phase 10 adds the account-safety controls described below.
+Phase 11: payments, fee setting and escrow; launch readiness: email confirmation ON, live URLs in Google and Supabase, Privacy Policy and Terms pages, error pages, backups/plan upgrade, delete test users, custom domain.
 
 Open decisions for the owner: (1) link policy: only work platforms are allowed in creator links (social and messaging apps are excluded to protect the fee); confirm or change in `src/lib/links.ts` and the SQL constraint. (2) Which apps' look the owner wants to match (asked, not answered). (3) Fee percentage and when it is charged. (4) Live URL name. (5) Pull the notification bell and dashboard "Sample data" tiles into real data in Phase 8.
-Owner to-do: apply and test the latest Phase 7B creator-discovery package; run its idempotent SQL once; test as both creator and brand; run local TypeScript/build checks; merge `feature/auth` only after the preview is verified.
+Owner to-do for Phase 10: back up Supabase; run `phase10-account-safety.sql` after Phase 9; configure `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` in local/Vercel environments; apply the Phase 10 code package; run `npm ci`, `npx tsc --noEmit` and `npm run build`; test admin/brand/creator flows and delayed deletion using disposable accounts; only then commit and push `feature/auth` and review the Vercel preview before merging to `main`.
 
 ## 14. START PROMPT (paste in a new chat; change only the goal line)
 
@@ -194,3 +228,22 @@ At the end, update PROJECT_CONTEXT.md.
 - `docs/database/phase7b-creator-discovery.sql` is an idempotent permission/policy follow-up. It also ensures `briefs.brand_name` exists for the Phase 7B brief actions. Run it after the original marketplace migration.
 - Source syntax check: TypeScript transpilation completed with zero syntax diagnostics. A dependency-backed `npx tsc --noEmit` and Next production build were not completed here because `npm ci` timed out. The owner must run both locally before deploying.
 - Invitation acceptance UI and real notifications remain Phase 8. Assignment server action continues to reject assignment until the creator's shortlist status is `accepted`.
+
+
+## Phase 8 invitations and messaging implementation (2026-12-06)
+
+- Added migration `docs/database/phase8-invitations-messaging.sql`: notifications, conversations, messages, RLS, indexes, invitation decision RPC, message-send RPC, contact-pattern filter and notification triggers.
+- Creator invitation inbox at `/invitations` supports pending -> accepted/declined through `respond_to_invitation()`. Acceptance creates a unique conversation. Brand brief cards now load accepted creator IDs and unlock assignment only for accepted creators.
+- `/messages` lists conversations and `/messages/[id]` provides a masked role-label chat. The UI does not select or render real names, emails or phone numbers.
+- Notification dropdown now reads database notifications and supports marking one/all read. Navbar links include creator Invitations and signed-in Messages.
+- Message RPC blocks common email, phone-like, URL and @handle patterns. This is best-effort filtering, not guaranteed DLP. Database trigger prevents brands from changing creator invitation response status. Pending invitation UI/server action masks the brand name; direct brief-row queries can still expose it under existing Phase 7B SELECT policy, so column-level brand privacy remains a production hardening item.
+- Limitations at the Phase 8 milestone: notification refresh is manual/on-open (no realtime or push); no attachments, typing/read receipts or chat-level report/block. Profile reporting and the admin audit UI are added in Phase 10.
+- Apply the Phase 8 SQL after Phase 7B migrations, then run `npx tsc --noEmit`, `npm run build`, and brand/creator two-account end-to-end tests before merge.
+
+
+## 3D. Phase 10 admin messaging and official verification follow-up (2026-12-06)
+
+- Added `docs/database/phase10-admin-messaging-verification.sql`. Apply it after the Phase 9 and Phase 10 account-safety migrations. It extends the notification type constraint with `admin_message`, creates a private `admin_announcements` log table, and adds `admin_send_announcement(...)`, a SECURITY DEFINER RPC that checks the admin role, inserts in-app notifications for matching active creator/brand accounts, records the recipient count and writes an audit-log event. Direct client access to the announcement log is revoked.
+- Admin Console has a Messages section for filtered in-app announcements: all active users, creators only, or brands only; creator audiences can additionally be filtered to officially verified and/or published profiles. Admins and restricted accounts are excluded. The message is delivered to the notification bell; it does not create a private chat conversation. The displayed audience estimate uses the latest 200 account rows; the database computes the true count at send time.
+- `Creator` now carries optional `officiallyVerified`, populated from `creator_public_profiles.verification_status = 'approved'`. The badge component shows a separate “SNAKALP verified” badge on creator cards, quick view and public creator profiles. The default rating sort adds a modest +0.15 rating-equivalent nudge for officially verified creators; explicit price/project sort modes remain unchanged.
+- This follow-up has not yet been applied to the owner's local repository or live Supabase database. Syntax checks and local build must be run after applying it.

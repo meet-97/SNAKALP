@@ -1,11 +1,13 @@
 'use client';
 
+import { BadgeCheck } from 'lucide-react';
 import { VerificationSignals } from '@/types';
 
 type BadgeSize = 'sm' | 'md';
 
 interface VerificationBadgesProps {
   verification: VerificationSignals;
+  officiallyVerified?: boolean;
   size?: BadgeSize;
 }
 
@@ -43,10 +45,17 @@ const ICON_SIZE: Record<BadgeSize, string> = {
 
 export default function VerificationBadges({
   verification,
+  officiallyVerified = false,
   size = 'sm',
 }: VerificationBadgesProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {officiallyVerified && (
+        <span title="SNAKALP has reviewed and approved this creator's verification request." className={`inline-flex items-center rounded-full border border-sky-500/30 bg-sky-50 font-semibold text-sky-800 ${SIZE_CLASSES[size]}`}>
+          <BadgeCheck className={ICON_SIZE[size]} aria-hidden />
+          SNAKALP verified
+        </span>
+      )}
       {BADGES.map((badge) => {
         const isVerified = verification[badge.key];
 

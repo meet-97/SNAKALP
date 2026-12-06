@@ -9,7 +9,10 @@ export type StudioState = { error?: string; message?: string } | null
 async function currentUserId() {
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
-  return { supabase, userId: data?.claims?.sub ?? null }
+  const id = data?.claims?.sub
+  if (typeof id !== 'string') return { supabase, userId: null }
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', id).maybeSingle()
+  return { supabase, userId: profile?.role === 'creator' ? id : null }
 }
 
 export async function saveUsername(_prev: StudioState, formData: FormData): Promise<StudioState> {
@@ -68,6 +71,17 @@ export async function addLink(_prev: StudioState, formData: FormData): Promise<S
 
   revalidatePath('/studio')
   return { message: 'Link added.' }
+}
+
+export async function requestCreatorVerification(note: string) {
+  const { supabase, userId } = await currentUserId()
+  if (!userId) return { error: 'Please sign in first.' }
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
+  if (profile?.role !== 'creator') return { error: 'Only creator accounts can request verification.' }
+  const { error } = await supabase.rpc('request_creator_verification', { request_note: note.slice(0, 1000) })
+  if (error) return { error: error.message }
+  revalidatePath('/studio')
+  return { success: true }
 }
 
 export async function removeLink(formData: FormData) {

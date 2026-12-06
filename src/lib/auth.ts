@@ -11,6 +11,10 @@ export type CurrentUser = {
   displayName: string | null
   companyName: string | null
   avatarUrl: string | null
+  accountStatus: 'active' | 'suspended' | 'pending_deletion'
+  suspendedUntil: string | null
+  suspensionReason: string | null
+  deletionScheduledFor: string | null
 }
 
 // Who is signed in right now? Returns null for guests.
@@ -25,7 +29,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, display_name, company_name, avatar_url')
+    .select('role, display_name, company_name, avatar_url, account_status, suspended_until, suspension_reason, deletion_scheduled_for')
     .eq('id', claims.sub)
     .single()
 
@@ -36,6 +40,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     displayName: profile?.display_name ?? null,
     companyName: profile?.company_name ?? null,
     avatarUrl: profile?.avatar_url ?? null,
+    accountStatus: (profile?.account_status as CurrentUser['accountStatus'] | null) ?? 'active',
+    suspendedUntil: profile?.suspended_until ?? null,
+    suspensionReason: profile?.suspension_reason ?? null,
+    deletionScheduledFor: profile?.deletion_scheduled_for ?? null,
   }
 })
 
@@ -44,6 +52,8 @@ export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
   if (!user.role) redirect('/welcome')
+  const suspensionExpired = user.accountStatus === 'suspended' && user.suspendedUntil !== null && new Date(user.suspendedUntil).getTime() <= Date.now()
+  if (user.accountStatus !== 'active' && !suspensionExpired) redirect('/account-restricted')
   return user
 }
 
